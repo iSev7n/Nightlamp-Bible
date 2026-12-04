@@ -180,3 +180,155 @@ This project is licensed under the **MIT License**.
 Built to provide a calm, distraction-free space for bible reading and study.
 
 **“Your word is a lamp for my feet, a light on my path.” — Psalm 119:105**
+
+## Nightlamp Bible 2.0.0 — Salvation Scroll (development preview)
+
+This version extends the original app rather than replacing it. The original IndexedDB database name and version are unchanged; the new progress data is stored under the `journey-v2` settings key. Notes, highlights, bookmarks, translations and original reader tools remain in their existing stores.
+
+### Run locally
+
+Extract the ZIP, open a terminal in the folder containing `index.html`, and run `python -m http.server 8000` (Windows also supports `py -m http.server 8000`). Open http://localhost:8000 in Chrome or Edge. Do not open index.html directly as a file. No npm install or build step is needed. First launch imports the selected Bible translation; offline caching requires an initial online load. On GitHub Pages the files may be served as before.
+
+### What's new
+
+- Home dashboard and six-section navigation; single-verse Scroll with swipe, mouse wheel, arrow keys and previous/next buttons.
+- Reader modes: sequential, randomized discovery, Jesus and His Teachings (curated Gospel chapters, not red-letter-only), saved verses, custom book, plan day.
+- Scroll typography, font size, alignment, spacing, color themes, accent, minimal controls and notifications.
+- 200 achievements with seven rarity levels, filterable dashboard, SVG shield artwork, dates and progress.
+- Shared canonical reading progress, daily goals, streaks, lifetime days, reading time, 66-book completion tracker, chapter map and activity heatmap. KJV reference numbering is the baseline; translations with different numbering may require KJV for full completion.
+- 40 Scripture reading plans, with daily passages, plan progress and completion. Topic plans are curated Scripture schedules, not professionally reviewed devotionals or treatments. No separate daily prayers or commentary are included yet.
+- JSON export and restore of journey data and study records (restore replaces journey progress and merges notes/highlights/bookmarks).
+
+### Testing and limitations
+
+This is a development preview: JavaScript syntax and data counts were checked. Browser automation in the development environment was blocked by browser administrator policy, so full end-to-end behavior, touch handling, installation, offline caching, migrations and backup restore still require testing on your devices. Reading detection estimates engagement using foreground visibility, inactivity and word-count-based dwell time; it cannot verify comprehension. Some visual details (unique illustrated medals, richer plan artwork, fully hidden controls, advanced animations and a complete traditional-reader redesign) are not implemented. The existing translation files were preserved as supplied; confirm redistribution rights before publishing.
+
+Suggested branch: `feature/salvation-scroll`. Test on a separate URL/profile first; backup existing study data before deploying.
+
+### 2.0.2 — Unified reading experience
+
+- One settings dialog via the header gear or Scroll's Aa shortcut. Translation, highlight labels, backup and daily goals remain available.
+- Shared theme, font size, font family, alignment and verse-number settings for both reading modes. Fixed accent, line height and font weight simplify appearance. Existing journey progress is retained.
+- Large verses can scroll internally; swipe/wheel again at the edge to advance. Previous/Next buttons remain available.
+- Journey now opens a compact overview with separate Achievements, Bible Completion and Reading Activity screens; select a book to see its chapter grid.
+- Service worker cache updated to 2.0.2. For local testing, reload after the new worker activates (or close and reopen the tab). Do not clear site storage if you want to retain progress.
+
+### v2.0.2 — interface cleanup
+- One settings entry; compact Scroll actions fade after 3.5 seconds and return on interaction.
+- Animated daily goal flame (respects reduced-motion preferences).
+- Journey overview includes reading history; separate earned and locked achievement collections.
+- Full-width Bible reader, chapter arrows beside selectors, top-bar Scripture search, themed book picker and reflection/confirmation dialogs.
+- Existing IndexedDB names and journey-v2 setting key retained. Browser installation prompts remain browser-controlled.
+
+### v2.1.0 — Immersive update
+- Independent Bible (18px default, 12–26px) and Scroll (28px default, 16–32px) sizing; new Nightlamp purple default for new users, existing theme preferences retained.
+- Swipe-only mobile Scroll with desktop wheel/keyboard support and one-time gesture hint; existing Bible chapter navigation and toolbar retained.
+- Active / Discover / Completed plans, daily verse, real daily activity graphs and 13-week calendar.
+- 41 original procedural landscape WebP assets bundled locally (illustrations, not photographs); image downloads were unavailable during development. Service worker precaches them for offline use.
+- Existing IndexedDB settings key and records preserved. Start via `npx.cmd http-server -p 8000 -c-1` and use the same origin to retain data.
+
+### v2.2.0 — Daily devotional journey
+- Plan reading progress is saved per day and resumes at the first unread verse. Automatic timed tracking remains; a manual Mark verse as read control is available in plan mode.
+- After reading all assigned verses, complete three optional written reflections, a prayer, and an encouragement/application goal. All 40 plans use passage-referenced prompts and topic-specific prayer/goal templates; Finding Peace day one has individually written content. Reflections are stored locally in the existing journey record and included in backups.
+- Home and plan detail show daily verse progress and overall day completion.
+- Verse-only bookmark interface; old chapter bookmark data remains in storage/backups to prevent loss but is not shown or counted toward new bookmark achievements.
+- Larger rhythm dots and color-coded highlight filters.
+
+### v2.2.1 — Mobile polish and personal study
+- Full-bleed photographic plan cards, clearer day/verse progress and compact plan reading controls; plan search removed, category filter retained.
+- All Scripture and Testament achievement descriptions shortened; category and rarity filters grouped into one expandable control.
+- Basic reading settings with Advanced appearance disclosure; Fade is the default for new or reset preferences. Existing preferences remain intact.
+- Note types can be added, renamed or removed. Removed types display as Uncategorized without deleting notes; note type definitions are included in new backups.
+- Separate Bookmarks and Highlights tabs. Reflection questions appear individually, with optional expandable private responses, and the final completion button is centered.
+- Light accent is violet, Dark uses charcoal/slate, Nightlamp uses brighter purple surfaces. Forest unchanged.
+- All 40 replacement WebP photos are bundled and precached. Existing progress/storage keys retained; service-worker cache bumped.
+- Validation: ES module syntax, unique HTML IDs, image decoding, plan references, and ZIP integrity. Interactive browser tests could not be completed in the build environment.
+
+
+### v2.2.2 — Scroll icon repair
+- Integrated circular action button styling into the loaded journey stylesheet.
+- Added explicit SVG dimensions; retained bookmark and highlight active states.
+- Updated offline cache version without changing personal data storage.
+
+### v2.2.3 — Unified Reader icons
+- Reader toolbar uses compact 30px circular controls with 16px SVG icons; Scroll retains 44px controls.
+- Saved and highlighted states are reflected in the icon colors; bold and underline retain active indicators.
+- Renamed the visible Bookmarks tab to Saved without changing database fields or IDs.
+- Corrected save/remove and highlight/remove notifications in Scroll.
+- Updated the offline cache version; existing storage remains compatible.
+
+### v2.2.4 — Rarity celebrations and unified notifications
+- Shared standard toast module for Bible Reader and Salvation Scroll; dark glass styling, elevated position and two-second fade.
+- Seven achievement rarity palettes, progressively longer celebrations and stronger glow; queued individually so standard notifications do not cancel achievement celebrations.
+- Preserves existing achievement definitions and local data. Reduced-motion support.
+- Local development: `testAchievement('Common')`, `testAchievement('Eternal')` or `testAchievement('A Year in the Word')` previews a celebration without granting an achievement.
+- Consolidated obsolete notification CSS, duplicate rules and superseded theme declarations. Updated offline cache to include the notification module.
+
+### v2.3.0 — Shared Study
+
+Saved verses, verse notes, full-verse highlights, bold and underline now use a common `SHARED|book|chapter|verse` record, regardless of selected translation. Bible text remains translation-specific. This applies to the Reader, study lists, and Scroll (which retains its highlight icon indicator). Reading progress and achievements retain their existing storage. Data remains local to the device/browser.
+
+**Migration:** before first launch, export a v2.2.4 backup. On startup, original translation-specific records are preserved in storage and included in future backup exports, but are excluded from active lists and statistics. Migration combines active saved/bold/underline flags, chooses the newest non-empty highlight color, combines distinct non-empty notes with translation labels, and retains the newest note category and any favorite status. Alternate original values are retained in the legacy backup records, not displayed as separate active highlights or notes. Subsequent edits/removals in any translation update the shared record; startup migration never recreates a cleared shared record. Restoring a legacy backup converts its records using the same rules; restore merges records into existing storage as before.
+
+Shared records match the canonical book/chapter/verse number, not individual words or semantic equivalence. Versification differences and absent verses may require special mapping in future versions. Word highlighting is not included in this release.
+
+**Adding translations:** the six existing translations are registered centrally in `js/translations.js`. To bundle another XML, confirm its license and numbered book/chapter/verse XML structure, validate verse references against the canon, register a new verse store and bump `DB_VERSION` in `js/db.js`, add its metadata to `js/translations.js`, and add its XML to the service worker precache list (with a new cache version). Chapter loading and search both use the shared translation registry. No new XML files were provided for this build.
+
+**Tests:** run `node tests/study-data.test.mjs` to verify reference keys, conflict merging and idempotent migration. JavaScript syntax was checked; interactive browser navigation was blocked by the development environment, so verify switching translations and editing notes on your device before public deployment.
+
+
+### v2.3.1 — Expanded Translation Library
+
+24 translations in 12 languages; language-grouped selection. The 18 new XML files are kept unchanged and imported into dedicated IndexedDB stores on first selection (internet required on first use). Database schema upgrades from 3 to 4 without deleting existing stores. Imported Bibles are available offline; new XML files are cached on demand rather than all being downloaded at installation. UI and canonical book labels remain English. Translation identifiers follow supplied filenames; exact edition/licensing not verified. KJVA includes 14 additional books in the original XML but only its 66 canonical books are exposed in the app. Shared study uses numeric references, not semantic versification alignment. Some files omit or number verses differently; see data/translation-audit.json. Switch to KJV if a reading plan requires an absent verse. Verify rights before public redistribution.
+
+### v2.4.0 — Deeper in the Word
+
+- Reader: select a verse, tap the highlighter, then **Words / phrases**. Scroll: tap the highlighter and choose **Words / phrases**.
+- Tap words to select them; toggle Phrase mode and tap two endpoints for a contiguous selection. Apply one of five colors, bold, underline, remove color or clear selected formatting. Save changes to commit, Cancel to discard.
+- Word formatting is shared between Reader and Scroll within the same translation. It is intentionally separate across translations; whole-verse study data remains shared. Exact text and segmentation checks prevent incorrect highlights if the underlying text or tokenizer changes.
+- Word formatting is saved in the existing shared verse record, included in JSON backup/restore, and works offline. No database schema change is required. Highlights tab lists word-highlight colors for the current translation; achievement counts remain unique by verse.
+- Whole-verse styles remain independent: clearing selected words does not remove a full-verse highlight, bold, or underline.
+- Automated checks: `node --experimental-default-type=module tests/word-study.test.mjs` and `node --experimental-default-type=module tests/study-data.test.mjs`. Browser integration test could not navigate because the execution environment blocked local browser navigation; test both reading modes and backup/restore on your device before public deployment.
+
+### v2.4.1 — Study Experience Refinement
+- 15 built-in highlight colors; up to five favorites and editable color meanings (Settings → Highlight meanings). No custom HEX colors.
+- Shared color picker in Reader and Scroll, with expanded palette and color filtering.
+- Natural paragraph selection, scrollable verse pane, fixed formatting controls, 30-action undo and redo, and unsaved-change confirmation.
+- Long press a formatted word to edit, remove formatting, or copy it. Touch behavior should be verified on real devices.
+- Existing study keys and database schema retained. Color preferences included in new backups.
+
+### v2.4.2 — Quick Study & Interface Consistency
+- Shared SVG icon definitions and circular navigation/close/formatting controls; matching themed dialog surfaces and backdrops.
+- Long-press any Scripture word to open Quick Word Studio. The five favorite colors expand to all 15. Bold, underline, and color changes save immediately; removing color preserves other formatting. Copy feedback is shown inside the open dialog.
+- The full word/phrase editor uses circular formatting controls, a short Save label, and a themed discard confirmation rather than browser confirm().
+- Original-language study panel and a reference/translation/word-index context adapter for future verified Hebrew, Aramaic and Greek alignment/lexicon data. No original-language definitions or guessed mappings are included.
+- Existing shared verse data and translation-specific word records retained; no schema change. All 24 translations, 15 palette IDs and existing themes retained.
+- Validation: Node syntax and existing automated suites; isolated Chromium component tests for quick editing, unformatted word long-press, all colors, translation isolation and confirmation. Full app navigation and physical mobile touch testing remain to be verified.
+
+### v2.5.0 — Beyond the Translation (initial build)
+Open Quick Word Studio and expand Original-language study to explore the corresponding STEP source reference manually. Select an original token to inspect gloss, extended Strong identifiers, morphology and occurrence references. Settings → Original-language study offers lexicon search and an optional offline pack. Source numbering differs from some translations; use the source chapter:verse field to inspect adjacent passages. No automatic translated-word mapping or interlinear alignment. Hebrew/Aramaic glosses are extracted from TAHOT, not full TBESH definitions (permission required). Greek TBESG entries included. See data/original/ATTRIBUTION.txt for source and changes. Regenerate with `python tools/build-step.py path/to/STEPBible-Data-master.zip`.
+
+### v2.5.1 — Original Language Studio
+Dedicated themed study dialog with fixed header, source book/reference navigation, right-to-left Hebrew token order, compact grammar and lexical cards, expandable source metadata, and clickable occurrence references within the source studio. English gloss suggestions are token matches only, not verified alignments. Grammar is attached to an individual identifier only when source component counts align; ambiguous tokens show whole-token grammar. STEP data and optional cache remain unchanged. No database migration required.
+
+### v2.5.2 — Concordance & Study Refinement
+- Single (default), Multiple and Phrase selection; switching modes clears selection, not saved formatting. Select All is unavailable in Single mode.
+- Conservative English word-form suggestions with exact-match priority; these are not verified translation alignments.
+- Consolidated word headers and gloss cards, compact grammar with full source descriptions retained.
+- Concordance book filtering, source verse distribution counts and paged STEP English gloss previews (not translated verse text). Matching lexical identifiers are emphasized. Source numbering and variants are preserved.
+- No storage schema or original-language dataset changes.
+
+### v2.6.0 — Study Library
+Optional Tyndale study notes, book introductions, profiles, themes and Bible dictionary. Open from Dive Deeper or Settings. Data is converted to book/letter JSON and cached on demand in a separate cache. Source reference matching is numeric, not verified versification alignment. Original Nightlamp study notes remain unchanged. See data/study/ATTRIBUTION.txt for CC BY-SA 4.0 attribution and conversion changes. Supplemental maps, images, charts and textboxes are not integrated in this release.
+
+### v2.6.1 — Study Interface Refinement
+- Centralized source credits in About Nightlamp, with discreet information buttons in study dialogs.
+- Dive Deeper displays relevant imported passage studies directly.
+- Study Library uses icon tabs, readable passage references and dependent book/chapter/verse dropdowns based on the bundled 66-book canon. Changing the book or chapter resets dependent selections; results refresh automatically. Source and translation numbering can differ.
+- Biblical Lexicon includes language filters and recent word searches.
+- Existing study data and offline packs remain compatible; no database schema change.
+
+### v2.6.2 — Dedicated Study tab
+- Replaces Timeline navigation with a full-page Study Library. Timeline data and functions remain dormant.
+- Shared embedded/modal library, persistent active category border, equal-width tabs and compact Dictionary label.
+- Scripture preview refreshes with the selected reference in the embedded library. Existing modal shortcuts remain available.

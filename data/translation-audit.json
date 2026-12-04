@@ -1,0 +1,221 @@
+[
+  {
+    "id": "VBG",
+    "language": "Bulgarian",
+    "file": "bg_vbg.xml",
+    "verses": 31102,
+    "missingKJVReferences": 1,
+    "additionalReferences": 1,
+    "extraBooks": []
+  },
+  {
+    "id": "BKR",
+    "language": "Czech",
+    "file": "cs_bkr.xml",
+    "verses": 31172,
+    "missingKJVReferences": 22,
+    "additionalReferences": 92,
+    "extraBooks": []
+  },
+  {
+    "id": "SCH1951",
+    "language": "German",
+    "file": "de_sch1951.xml",
+    "verses": 31102,
+    "missingKJVReferences": 1,
+    "additionalReferences": 1,
+    "extraBooks": []
+  },
+  {
+    "id": "ASV",
+    "language": "English",
+    "file": "en_asv.xml",
+    "verses": 31086,
+    "missingKJVReferences": 16,
+    "additionalReferences": 0,
+    "extraBooks": []
+  },
+  {
+    "id": "CSB",
+    "language": "English",
+    "file": "en_csb.xml",
+    "verses": 31087,
+    "missingKJVReferences": 17,
+    "additionalReferences": 2,
+    "extraBooks": []
+  },
+  {
+    "id": "ENGRV",
+    "language": "English",
+    "file": "en_engrv.xml",
+    "verses": 31087,
+    "missingKJVReferences": 15,
+    "additionalReferences": 0,
+    "extraBooks": []
+  },
+  {
+    "id": "GNT",
+    "language": "English",
+    "file": "en_gnt.xml",
+    "verses": 29930,
+    "missingKJVReferences": 1174,
+    "additionalReferences": 2,
+    "extraBooks": []
+  },
+  {
+    "id": "KJVA",
+    "language": "English",
+    "file": "en_kjva.xml",
+    "verses": 31102,
+    "missingKJVReferences": 0,
+    "additionalReferences": 0,
+    "extraBooks": [
+      {
+        "id": "1esd",
+        "n": "1 Esdras"
+      },
+      {
+        "id": "2esd",
+        "n": "2 Esdras"
+      },
+      {
+        "id": "tb",
+        "n": "Tobit"
+      },
+      {
+        "id": "jt",
+        "n": "Judith"
+      },
+      {
+        "id": "ester-grego",
+        "n": "Esther (Greek)"
+      },
+      {
+        "id": "sb",
+        "n": "Wisdom"
+      },
+      {
+        "id": "eclo",
+        "n": "Sirach"
+      },
+      {
+        "id": "br",
+        "n": "Baruch"
+      },
+      {
+        "id": "oracao-azarias",
+        "n": "Azariah"
+      },
+      {
+        "id": "susana",
+        "n": "Susanna"
+      },
+      {
+        "id": "bel-dragao",
+        "n": "Bel"
+      },
+      {
+        "id": "oracao-manasses",
+        "n": "Manasseh"
+      },
+      {
+        "id": "1mc",
+        "n": "1 Maccabees"
+      },
+      {
+        "id": "2mc",
+        "n": "2 Maccabees"
+      }
+    ]
+  },
+  {
+    "id": "NASB",
+    "language": "English",
+    "file": "en_nasb.xml",
+    "verses": 31090,
+    "missingKJVReferences": 13,
+    "additionalReferences": 1,
+    "extraBooks": []
+  },
+  {
+    "id": "NLT",
+    "language": "English",
+    "file": "en_nlt.xml",
+    "verses": 31045,
+    "missingKJVReferences": 59,
+    "additionalReferences": 2,
+    "extraBooks": []
+  },
+  {
+    "id": "WEB",
+    "language": "English",
+    "file": "en_web.xml",
+    "verses": 31098,
+    "missingKJVReferences": 7,
+    "additionalReferences": 3,
+    "extraBooks": []
+  },
+  {
+    "id": "APEE",
+    "language": "French",
+    "file": "fr_apee.xml",
+    "verses": 30933,
+    "missingKJVReferences": 169,
+    "additionalReferences": 0,
+    "extraBooks": []
+  },
+  {
+    "id": "IRB20",
+    "language": "Italian",
+    "file": "it_irb20.xml",
+    "verses": 31100,
+    "missingKJVReferences": 39,
+    "additionalReferences": 37,
+    "extraBooks": []
+  },
+  {
+    "id": "KRV",
+    "language": "Korean",
+    "file": "ko_krv.xml",
+    "verses": 31103,
+    "missingKJVReferences": 1,
+    "additionalReferences": 2,
+    "extraBooks": []
+  },
+  {
+    "id": "VULG",
+    "language": "Latin",
+    "file": "la_vulg.xml",
+    "verses": 31229,
+    "missingKJVReferences": 804,
+    "additionalReferences": 931,
+    "extraBooks": []
+  },
+  {
+    "id": "NVI-PT",
+    "language": "Portuguese",
+    "file": "pt_nvi.xml",
+    "verses": 31087,
+    "missingKJVReferences": 16,
+    "additionalReferences": 1,
+    "extraBooks": []
+  },
+  {
+    "id": "YTC",
+    "language": "Turkish",
+    "file": "tr_ytc.xml",
+    "verses": 31027,
+    "missingKJVReferences": 78,
+    "additionalReferences": 3,
+    "extraBooks": []
+  },
+  {
+    "id": "CNVS",
+    "language": "Chinese (Simplified)",
+    "file": "zh_cnvs.xml",
+    "verses": 30997,
+    "missingKJVReferences": 108,
+    "additionalReferences": 3,
+    "extraBooks": []
+  }
+]

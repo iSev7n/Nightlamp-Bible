@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {tokenize,wordMarks,applyWordPatch,wordStudyPatch,highlightColorsFor} from '../js/word-study.js';
+import {TRANSLATIONS} from '../js/translations.js';
+const text='In the beginning God created the heaven and the earth.';
+const marks=applyWordPatch({},[2,3],{color:'gold'});
+assert.deepEqual(marks,{2:{color:'gold'},3:{color:'gold'}});
+const edited=applyWordPatch(marks,[3],{color:'lav',bold:true,underline:true});
+assert.equal(marks[3].color,'gold');assert.equal(edited[3].color,'lav');
+const cleared=applyWordPatch(edited,[3],{color:'none',bold:false,underline:false});assert.deepEqual(cleared,{2:{color:'gold'}});
+const shared={book:'Genesis',chapter:1,verse:1,bookmarked:true,color:'sky',note:'shared',wordStudy:wordStudyPatch({},'KJV',text,edited)};
+assert.deepEqual(wordMarks(shared,'KJV',text),edited);
+assert.deepEqual(wordMarks(shared,'KJV',text+'!'),{});
+assert.deepEqual(wordMarks(shared,'ESV',text),{});
+const other={...shared,wordStudy:wordStudyPatch(shared,'ESV',text,{0:{color:'mint'}})};
+assert.deepEqual(wordMarks(other,'KJV',text),edited);assert.deepEqual(highlightColorsFor(other,'ESV'),['mint']);
+assert.equal(other.note,'shared');assert.equal(other.color,'sky');
+for(const t of TRANSLATIONS){const x='God, 神이 creó svět!';assert.equal(tokenize(x,t.id).map(y=>y.text).join(''),x);}
+assert.deepEqual(wordMarks(JSON.parse(JSON.stringify(other)),'KJV',text),edited);
+assert.deepEqual(wordMarks({...other,wordStudy:{KJV:{...other.wordStudy.KJV,segmentation:'wrong'}}},'KJV',text),{});
+console.log('PASS: word/phrase patches, independent colors, bold/underline, selective removal, translation isolation, exact text and segmentation guard, backup roundtrip, all 24 language tokenizers.');
+const {selectWord}=await import('../js/word-study.js');
+assert.deepEqual([...selectWord('single',new Set([1,2]),null,4).selection],[4]);
+assert.deepEqual([...selectWord('single',new Set([4]),null,4).selection],[4]);
+assert.deepEqual([...selectWord('multiple',new Set([1,3]),null,3).selection],[1]);
+const first=selectWord('phrase',new Set(),null,5);
+assert.equal(first.anchor,5);
+assert.deepEqual([...selectWord('phrase',first.selection,first.anchor,2).selection],[2,3,4,5]);
+console.log('PASS: single selection invariant, multiple toggles and reverse phrase ranges.');

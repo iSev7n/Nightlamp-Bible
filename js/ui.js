@@ -1,3 +1,5 @@
+import { COLORS } from "./highlight-colors.js";
+import { renderWordText, bindWordLongPress } from "./word-study.js";
 /**
  * ui.js
  * -----------------------------------------------------------------------------
@@ -13,16 +15,7 @@ export function setNetStatus(el){
   update();
 }
 
-function colorClass(color){
-  switch (color) {
-    case "gold": return "hl-gold";
-    case "mint": return "hl-mint";
-    case "lav":  return "hl-lav";
-    case "rose": return "hl-rose";
-    case "sky":  return "hl-sky";
-    default: return "";
-  }
-}
+function colorClass(color){return COLORS.includes(color)?"hl-"+color:"hl-none";}
 
 /**
  * verses: [{book,chapter,verse,text, style?}]
@@ -73,7 +66,8 @@ export function renderVerses(container, verses, options = {}){
 
     const text = document.createElement("div");
     text.className = "verse-text";
-    text.textContent = v.text;
+    renderWordText(text,v.text,st,v.translation);
+    bindWordLongPress(text,index=>container.dispatchEvent(new CustomEvent("word-study-longpress",{detail:{verse:v,index}})));
 
     row.appendChild(num);
     row.appendChild(text);

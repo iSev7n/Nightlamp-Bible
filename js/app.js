@@ -1,3 +1,10 @@
+import {openStudyLibrary, setupStudyLibrary, renderPassageNotes} from "./study-library.js";
+import { setupCredits } from './source-credits.js';
+import { setupOriginalLanguage, openOriginalStudio } from './original-language.js';
+import { setupDesign } from './design-system.js';
+import { COLORS, PALETTE, ICON_COLORS, DEFAULT_LABELS, paletteFavorites, normalizeFavorites, setPalettePreferences, chooseHighlight } from "./highlight-colors.js";
+import { editWords, wordStudyPatch, highlightColorsFor, wordActions, wordMarks, applyWordPatch } from "./word-study.js";
+import { TRANSLATIONS, translationStore } from "./translations.js";
 /**
  * app.js
  * =============================================================================
@@ -49,6 +56,9 @@
  * =============================================================================
  */
 
+import { initJourney } from "./journey.js";
+import { toast } from "./notifications.js";
+let journey;
 import { openDb, stores, countStore, searchTextCursor } from "./db.js";
 import {
   getChapterKJV,
@@ -57,6 +67,7 @@ import {
   toggleBookmark,
   listBookmarks,
   getStylesForChapter,
+  migrateSharedStudy,
   listAllStyles,
   listNotes,
   verseStyleKey,
@@ -105,14 +116,7 @@ const CHAPTER_COUNTS = {
   "1 John":5,"2 John":1,"3 John":1,"Jude":1,"Revelation":22
 };
 
-const TRANSLATIONS = [
-  { id: "KJV", label: "KJV (English)", xml: "./data/EnglishKJBible.xml", store: () => stores().KJV_VERSES },
-  { id: "ESV", label: "ESV (English)", xml: "./data/EnglishESVBible.xml", store: () => stores().ESV_VERSES },
-  { id: "NIV", label: "NIV (English)", xml: "./data/EnglishNIVBible.xml", store: () => stores().NIV_VERSES },
-  { id: "AMP", label: "AMP (English)", xml: "./data/EnglishAmplifiedBible.xml", store: () => stores().AMP_VERSES },
-  { id: "AMPC", label: "AMPC (English)", xml: "./data/EnglishAmplifiedClassicBible.xml", store: () => stores().AMPC_VERSES },
-  { id: "NVI-ES", label: "NVI (Español)", xml: "./data/SpanishNVIBible.xml", store: () => stores().NVI_ES_VERSES }
-];
+
 
 /* ------------------------------ Timeline Data ------------------------------ */
 
@@ -198,13 +202,7 @@ const TIMELINE_ERAS = [
 
 /* ------------------------------ Smart Highlights ------------------------------ */
 
-const DEFAULT_HL_LABELS = {
-  gold: "Promise",
-  mint: "Command",
-  lav: "Prophecy",
-  rose: "Warning",
-  sky: "Fulfillment"
-};
+const DEFAULT_HL_LABELS = DEFAULT_LABELS;
 
 /* =============================================================================
  * 2) STATE
@@ -313,45 +311,6 @@ function createDialog() {
  * Lightweight toast (non-blocking).
  * If toast container doesn't exist, it creates one (minimal UI impact).
  */
-function toast(message = "") {
-  const msg = String(message || "").trim();
-  if (!msg) return;
-
-  let host = document.getElementById("toastHost");
-  if (!host) {
-    host = document.createElement("div");
-    host.id = "toastHost";
-    host.style.position = "fixed";
-    host.style.left = "50%";
-    host.style.bottom = "18px";
-    host.style.transform = "translateX(-50%)";
-    host.style.zIndex = "9999";
-    host.style.pointerEvents = "none";
-    document.body.appendChild(host);
-  }
-
-  const t = document.createElement("div");
-  t.textContent = msg;
-  t.style.pointerEvents = "none";
-  t.style.marginTop = "8px";
-  t.style.padding = "10px 12px";
-  t.style.borderRadius = "12px";
-  t.style.background = "rgba(0,0,0,0.75)";
-  t.style.color = "#fff";
-  t.style.fontSize = "13px";
-  t.style.maxWidth = "85vw";
-  t.style.textAlign = "center";
-  t.style.boxShadow = "0 8px 30px rgba(0,0,0,0.25)";
-
-  host.appendChild(t);
-
-  // Fade-out + remove
-  setTimeout(() => {
-    t.style.transition = "opacity 250ms ease";
-    t.style.opacity = "0";
-    setTimeout(() => t.remove(), 260);
-  }, 1300);
-}
 
 let dialog = null;
 
@@ -392,33 +351,54 @@ function setMainTab(name) {
   const r = name === "reader";
   const n = name === "notes";
   const b = name === "bookmarks";
-  const t = name === "timeline";
+  const h = name === "highlights";
+  const s = name === "study";
 
   if ($("panelReader")) $("panelReader").hidden = !r;
   if ($("panelNotes")) $("panelNotes").hidden = !n;
   if ($("panelBookmarks")) $("panelBookmarks").hidden = !b;
-  if ($("panelTimeline")) $("panelTimeline").hidden = !t;
+  if ($("panelHighlights")) $("panelHighlights").hidden = !h;
+  if ($("tabHighlights")) { $("tabHighlights").classList.toggle("active", h); $("tabHighlights").setAttribute("aria-selected", String(h)); }
+  if ($("panelStudy")) $("panelStudy").hidden = !s;
 
   if ($("tabReader")) $("tabReader").classList.toggle("active", r);
   if ($("tabNotes")) $("tabNotes").classList.toggle("active", n);
   if ($("tabBookmarks")) $("tabBookmarks").classList.toggle("active", b);
-  if ($("tabTimeline")) $("tabTimeline").classList.toggle("active", t);
+  if ($("tabStudy")) $("tabStudy").classList.toggle("active", s);
 
   if ($("tabReader")) $("tabReader").setAttribute("aria-selected", r ? "true" : "false");
   if ($("tabNotes")) $("tabNotes").setAttribute("aria-selected", n ? "true" : "false");
   if ($("tabBookmarks")) $("tabBookmarks").setAttribute("aria-selected", b ? "true" : "false");
-  if ($("tabTimeline")) $("tabTimeline").setAttribute("aria-selected", t ? "true" : "false");
+  if ($("tabStudy")) $("tabStudy").setAttribute("aria-selected", s ? "true" : "false");
 
   if (n && $("notesListMain")) refreshNotesListInto($("notesListMain"));
-  if (b && $("bookmarksListMain")) renderChapterBookmarksInto($("bookmarksListMain"));
-  if (t && $("timelineList")) renderTimelineInto($("timelineList"));
+  if (b && $("bookmarksListMain")) renderVerseBookmarksOnlyInto($("bookmarksListMain"));
+  if (h) { populateHighlightFilterUI(); renderHighlightsOnlyInto($("highlightsListMain")); }
+  if (s) mountStudyPage();
 }
 
 function wireMainTabs() {
   on("tabReader", "click", () => setMainTab("reader"));
   on("tabNotes", "click", () => setMainTab("notes"));
   on("tabBookmarks", "click", () => setMainTab("bookmarks"));
-  on("tabTimeline", "click", () => setMainTab("timeline"));
+  on("tabHighlights", "click", () => setMainTab("highlights"));
+  on("tabStudy", "click", () => setMainTab("study"));
+}
+
+function mountStudyPage() {
+  const mount = $("studyLibraryMain");
+  if (!mount) return;
+  const selected = state.selected || state.verses[0];
+  const key = `${state.translation}|${state.book}|${state.chapter}|${selected?.verse || 1}`;
+  if (mount.dataset.reference === key && mount.firstElementChild) return;
+  mount.dataset.reference = key;
+  openStudyLibrary({book:state.book, chapter:state.chapter, verse:selected?.verse || 1,
+    translation:state.translation, text:selected?.text || "",
+    getText:async (book, chapter, verse) => {
+      const rows = await getChapterOffline(state.db, state.translation, book, chapter);
+      return rows.find(row => Number(row.verse) === Number(verse))?.text || "";
+    }
+  }, mount);
 }
 
 /* =============================================================================
@@ -507,49 +487,10 @@ function setPane(name) {
 }
 
 function setupActivityBar() {
-  const isSidebarVisible = () => {
-    if (isMobileLayout()) return document.body.classList.contains("sidebar-drawer-open");
-    return !document.body.classList.contains("sidebar-hidden");
-  };
-
-  const closeSidebar = async () => {
-    if (isMobileLayout()) {
-      document.body.classList.remove("sidebar-drawer-open");
-      await saveSetting(state.db, "drawerOpen", "0");
-    } else {
-      document.body.classList.add("sidebar-hidden");
-      await saveSetting(state.db, "sidebarHidden", "1");
-    }
-  };
-
-  const openSidebar = async () => {
-    if (isMobileLayout()) {
-      document.body.classList.add("sidebar-drawer-open");
-      await saveSetting(state.db, "drawerOpen", "1");
-    } else {
-      document.body.classList.remove("sidebar-hidden");
-      await saveSetting(state.db, "sidebarHidden", "0");
-    }
-  };
-
-  const togglePane = async (pane) => {
-    const btn = pane === "explorer" ? $("actExplorer") : $("actSearch");
-    const alreadyActive = !!btn?.classList.contains("active");
-    const visible = isSidebarVisible();
-
-    // If this pane is active AND sidebar is visible -> close
-    if (alreadyActive && visible) {
-      await closeSidebar();
-      return;
-    }
-
-    // Otherwise open and show pane
-    await openSidebar();
-    setPane(pane);
-  };
-
-  on("actExplorer", "click", () => togglePane("explorer"));
-  on("actSearch", "click", () => togglePane("search"));
+  const modal = $("nl-search-dialog");
+  on("actSearch", "click", () => { $("paneSearch").hidden=false; modal.showModal(); $("searchInput").focus(); });
+  on("nl-search-close", "click", () => modal.close());
+  on("searchInput", "keydown", e => { if(e.key === "Enter") { e.preventDefault(); $("searchBtn").click(); } });
 }
 
 async function toggleSidebar() {
@@ -650,62 +591,23 @@ async function restoreAppearanceSettings() {
  * ============================================================================= */
 
 async function loadHighlightLabels() {
-  for (const k of Object.keys(DEFAULT_HL_LABELS)) {
-    const v = await loadSetting(state.db, `hlLabel_${k}`);
-    if (v) state.hlLabels[k] = v;
-  }
+  state.hlLabels={...DEFAULT_HL_LABELS};
+  for(const k of COLORS){const v=await loadSetting(state.db,`hlLabel_${k}`);if(typeof v==='string'&&v.trim())state.hlLabels[k]=v;}
+  setPalettePreferences(await loadSetting(state.db,'highlight-favorites'),state.hlLabels);
 }
-
-function populateHighlightLabelsUI() {
-  if ($("hlLabelGold")) $("hlLabelGold").value = state.hlLabels.gold || DEFAULT_HL_LABELS.gold;
-  if ($("hlLabelMint")) $("hlLabelMint").value = state.hlLabels.mint || DEFAULT_HL_LABELS.mint;
-  if ($("hlLabelLav")) $("hlLabelLav").value = state.hlLabels.lav || DEFAULT_HL_LABELS.lav;
-  if ($("hlLabelRose")) $("hlLabelRose").value = state.hlLabels.rose || DEFAULT_HL_LABELS.rose;
-  if ($("hlLabelSky")) $("hlLabelSky").value = state.hlLabels.sky || DEFAULT_HL_LABELS.sky;
+function populateHighlightLabelsUI(){
+  const host=$('studyColorsSettings');if(!host)return;host.replaceChildren();
+  for(const c of PALETTE){const row=document.createElement('div');row.className='study-setting-row';
+    const sw=document.createElement('span');sw.className='study-swatch ws-color-'+c.id;sw.setAttribute('aria-hidden','true');
+    const label=document.createElement('label');label.textContent=c.name;const input=document.createElement('input');input.className='input';input.maxLength=60;input.dataset.studyLabel=c.id;input.value=hlLabel(c.id);label.append(input);
+    const fav=document.createElement('label');fav.className='study-favorite';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.studyFavorite=c.id;checkbox.checked=paletteFavorites().includes(c.id);checkbox.addEventListener('change',()=>{if(host.querySelectorAll('[data-study-favorite]:checked').length>5){checkbox.checked=false;toast('Choose up to five favorite colors');}});fav.append(checkbox,document.createTextNode(' Favorite'));row.append(sw,label,fav);host.append(row);}
 }
-
-async function saveHighlightLabelsFromUI() {
-  const map = {
-    gold: $("hlLabelGold")?.value,
-    mint: $("hlLabelMint")?.value,
-    lav: $("hlLabelLav")?.value,
-    rose: $("hlLabelRose")?.value,
-    sky: $("hlLabelSky")?.value
-  };
-
-  for (const [k, raw] of Object.entries(map)) {
-    const v = (raw || "").trim() || DEFAULT_HL_LABELS[k];
-    state.hlLabels[k] = v;
-    await saveSetting(state.db, `hlLabel_${k}`, v);
-  }
+async function saveHighlightLabelsFromUI(){
+  for(const el of document.querySelectorAll('[data-study-label]')){const k=el.dataset.studyLabel;state.hlLabels[k]=el.value.trim()||DEFAULT_LABELS[k];await saveSetting(state.db,`hlLabel_${k}`,state.hlLabels[k]);}
+  const f=normalizeFavorites([...document.querySelectorAll('[data-study-favorite]:checked')].map(el=>el.dataset.studyFavorite));await saveSetting(state.db,'highlight-favorites',f);setPalettePreferences(f,state.hlLabels);
 }
-
-async function resetHighlightLabels() {
-  state.hlLabels = { ...DEFAULT_HL_LABELS };
-  populateHighlightLabelsUI();
-  for (const [k, v] of Object.entries(DEFAULT_HL_LABELS)) {
-    await saveSetting(state.db, `hlLabel_${k}`, v);
-  }
-}
-
-function populateHighlightFilterUI() {
-  const sel = $("hlFilterSelect");
-  if (!sel) return;
-
-  const setOptText = (value, text) => {
-    const o = sel.querySelector(`option[value="${value}"]`);
-    if (o) o.textContent = text;
-  };
-
-  setOptText("all", "All highlight types");
-  setOptText("gold", hlLabel("gold"));
-  setOptText("mint", hlLabel("mint"));
-  setOptText("lav", hlLabel("lav"));
-  setOptText("rose", hlLabel("rose"));
-  setOptText("sky", hlLabel("sky"));
-
-  if (!sel.value) sel.value = "all";
-}
+async function resetHighlightLabels(){state.hlLabels={...DEFAULT_HL_LABELS};for(const k of COLORS)await saveSetting(state.db,`hlLabel_${k}`,state.hlLabels[k]);await saveSetting(state.db,'highlight-favorites',COLORS.slice(0,5));setPalettePreferences(null,state.hlLabels);populateHighlightLabelsUI();}
+function populateHighlightFilterUI(){const sel=$('hlFilterSelect');if(!sel)return;sel.replaceChildren(new Option('All highlight types','all'));for(const c of PALETTE)sel.add(new Option(`${c.name} · ${hlLabel(c.id)}`,c.id));sel.value=state.highlightFilter||'all';}
 
 /* =============================================================================
  * 12) SETTINGS + TRANSLATIONS
@@ -741,14 +643,19 @@ function populateTranslationSelect() {
   const sel = $("translationSelect");
   if (!sel) return;
 
-  sel.innerHTML = TRANSLATIONS
-    .map(t => `<option value="${t.id}">${t.label}</option>`)
-    .join("");
+  const languages = [...new Set(TRANSLATIONS.map(t => t.language))];
+  sel.innerHTML = languages.map(language => `<optgroup label="${language}">${TRANSLATIONS.filter(t => t.language === language).map(t => `<option value="${t.id}">${t.label}</option>`).join("")}</optgroup>`).join("");
 
   sel.value = state.translation;
 
   sel.addEventListener("change", async () => {
-    await setTranslation(sel.value);
+    sel.disabled = true;
+    try { await setTranslation(sel.value); }
+    catch (error) {
+      console.error(error);
+      sel.value = state.translation;
+      dialog?.show({title: "Translation unavailable", message: "Connect to the internet to download this Bible, or try again. Your study data is unchanged."});
+    } finally { sel.disabled = false; }
   });
 }
 
@@ -765,9 +672,11 @@ async function ensureTranslationImported(translationId) {
   if (count > 0) return;
 
   dialog?.show({ title: "Importing", message: `Importing ${meta.id}...` });
-  await importBibleFromXML(meta.xml, storeName, (n) => {
-    toast(`Importing ${meta.id}… ${n.toLocaleString()} verses`);
-  });
+  try {
+    await importBibleFromXML(meta.xml, storeName, (n) => {
+      toast(`Importing ${meta.id}… ${n.toLocaleString()} verses`);
+    });
+  } finally { dialog?.hide(); }
   toast(`${meta.id} imported.`);
 }
 
@@ -783,6 +692,7 @@ function setTranslationHint() {
 }
 
 async function setTranslation(t) {
+  await ensureTranslationImported(t);
   state.translation = t;
   await saveSetting(state.db, "translation", t);
 
@@ -795,13 +705,18 @@ async function setTranslation(t) {
   setTranslationHint();
 
   await updateBottomBarForTranslation();
-  await ensureTranslationImported(t);
   await openChapter(state.book, state.chapter);
+  journey?.translationChanged();
+  if (!$("panelStudy").hidden) { $("studyLibraryMain").dataset.reference = ""; mountStudyPage(); }
+  if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain"));
+  if (!$("panelBookmarks").hidden) await renderVerseBookmarksOnlyInto($("bookmarksListMain"));
+  if (!$("panelHighlights").hidden) await renderHighlightsOnlyInto($("highlightsListMain"));
 }
 
 function setupSettings() {
   on("settingsBtn", "click", () => {
     populateHighlightLabelsUI();
+    journey?.settings();
     openSettings();
   });
   on("settingsCloseBtn", "click", closeSettings);
@@ -841,6 +756,7 @@ function setupSettings() {
     $("saveHlLabelsBtn").addEventListener("click", async () => {
       await saveHighlightLabelsFromUI();
       populateHighlightFilterUI();
+      if (!$("panelHighlights").hidden) renderHighlightsOnlyInto($("highlightsListMain"));
       dialog?.show({ title: "Saved", message: "Highlight labels saved." });
     });
   }
@@ -946,20 +862,11 @@ function setVerseDropdownOptions(maxVerse) {
  * ============================================================================= */
 
 function storeForSearch(translationId) {
-  const id = String(translationId || "").toUpperCase();
-  switch (id) {
-    case "KJV": return stores().KJV_VERSES;
-    case "ESV": return stores().ESV_VERSES;
-    case "NIV": return stores().NIV_VERSES;
-    case "AMP": return stores().AMP_VERSES;
-    case "AMPC": return stores().AMPC_VERSES;
-    case "NVI-ES":
-    case "NVI_ES": return stores().NVI_ES_VERSES;
-    default: return stores().KJV_VERSES;
-  }
+  return translationStore(translationId) || stores().KJV_VERSES;
 }
 
 async function openChapter(book, chapter) {
+  journey?.resetReader();
   state.book = book;
   state.chapter = chapter;
 
@@ -1009,6 +916,7 @@ async function openChapter(book, chapter) {
 
   const merged = verses.map(v => ({
     ...v,
+    translation: state.translation,
     style: state.stylesMap.get(verseStyleKey(state.translation, v.book, v.chapter, v.verse)) || null
   }));
 
@@ -1062,9 +970,29 @@ function selectVerse(v) {
 
 function syncToolbarActiveStates() {
   const st = state.selected?.style || null;
-  if ($("boldBtn")) $("boldBtn").classList.toggle("active", !!st?.bold);
-  if ($("underlineBtn")) $("underlineBtn").classList.toggle("active", !!st?.underline);
-  if ($("verseBookmarkBtn")) $("verseBookmarkBtn").classList.toggle("active", !!st?.bookmarked);
+  const highlightColors = ICON_COLORS;
+  const states = {
+    boldBtn: !!st?.bold,
+    underlineBtn: !!st?.underline,
+    verseBookmarkBtn: !!st?.bookmarked,
+    highlightBtn: (!!st?.color && st.color !== 'none') || highlightColorsFor(st,state.translation).length > 0
+  };
+  for (const [id, active] of Object.entries(states)) {
+    const button = $(id);
+    if (!button) continue;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  const heart = $("verseBookmarkBtn");
+  if (heart) {
+    const label = st?.bookmarked ? 'Remove saved verse' : 'Save verse';
+    heart.title = label;
+    heart.setAttribute('aria-label', label);
+  }
+  const pen = $("highlightBtn");
+  if (pen) {
+    pen.style.setProperty('--highlight-icon-color', highlightColors[st?.color] || highlightColors[highlightColorsFor(st,state.translation)[0]] || '#e6b94d');
+  }
 }
 
 /* =============================================================================
@@ -1126,11 +1054,13 @@ function setupGoButton() {
  * ============================================================================= */
 
 function openOverlay(title) {
+  if ($("overlayBody")) $("overlayBody")._diveToken=null;
   if ($("overlayTitle")) $("overlayTitle").textContent = title;
   if ($("resultsOverlay")) $("resultsOverlay").hidden = false;
 }
 
 function closeOverlay() {
+  if ($("overlayBody")) $("overlayBody")._diveToken=null;
   if ($("resultsOverlay")) $("resultsOverlay").hidden = true;
   if ($("overlayBody")) $("overlayBody").innerHTML = "";
 }
@@ -1158,11 +1088,13 @@ function openDiveDeeperForSelected(){
   const body = $("overlayBody");
   if (!body) return;
   body.innerHTML = "";
+  const diveToken=Symbol();body._diveToken=diveToken;
 
   // Helper to add a standard card
   const addCard = (title, contentNode) => {
+    if(body._diveToken!==diveToken || $("resultsOverlay").hidden)return;
     const card = document.createElement("div");
-    card.className = "list-item";
+    card.className = "list-item dive-card";
 
     const t = document.createElement("div");
     t.className = "list-title";
@@ -1198,6 +1130,14 @@ function openDiveDeeperForSelected(){
 
     addCard("Selected Verse", wrap);
   }
+
+  const libraryButton = document.createElement("button");
+  libraryButton.className = "btn";
+  libraryButton.textContent = "Study Library · Notes & Dictionary";
+  libraryButton.onclick = () => openStudyLibrary({...v,translation:state.translation});
+  const studyActions=document.createElement('div');studyActions.className='dive-actions';studyActions.append(libraryButton);
+  const originalButton=document.createElement('button');originalButton.className='btn';originalButton.textContent='Original language';originalButton.onclick=()=>openOriginalStudio({...v,translation:state.translation,word:'',verseText:v.text});studyActions.append(originalButton);body.append(studyActions);
+  const passage=document.createElement('div');passage.className='dive-passage';addCard('Passage studies',passage);renderPassageNotes(passage,v);
 
   // 2) Context (automatic): previous + next in the same chapter
   {
@@ -1273,11 +1213,6 @@ function openDiveDeeperForSelected(){
       }
 
       addCard("Study Helper", wrap);
-    } else {
-      addCard(
-        "Study Helper",
-        "No study notes for this verse yet. (You can expand the starter pack over time.)"
-      );
     }
 
     // 5) Related verses (starter pack) - clickable
@@ -1335,6 +1270,15 @@ function openDiveDeeperForSelected(){
  * 19) NOTES MODAL (📝)
  * ============================================================================= */
 
+const defaultNoteTypes=[{id:'study',label:'Study'},{id:'research',label:'Research'},{id:'personal',label:'Personal'}];
+let noteTypes=defaultNoteTypes.map(t=>({...t}));
+function noteTypeId(id){id=id||'study';return noteTypes.some(t=>t.id===id)?id:'uncategorized'}
+function noteTypeLabel(id){return noteTypes.find(t=>t.id===noteTypeId(id))?.label||'Uncategorized'}
+function populateNoteTypeChoices(){for(const [id,filter] of [['noteTypeSelect',false],['notesTypeFilter',true]]){const el=$(id);if(!el)continue;let old=el.value;el.replaceChildren();for(const t of [...(filter?[{id:'all',label:'All types'}]:[]),...noteTypes,{id:'uncategorized',label:'Uncategorized'}]){let o=document.createElement('option');o.value=t.id;o.textContent=t.label;el.append(o)}if([...el.options].some(o=>o.value===old))el.value=old;}}
+function renderNoteTypes(){const list=$("noteTypesList");if(!list)return;list.replaceChildren();for(const t of noteTypes){let row=document.createElement('div');row.className='nl-type-row';let input=document.createElement('input');input.className='input';input.maxLength=40;input.value=t.label;input.setAttribute('aria-label','Rename '+t.label);let rename=document.createElement('button');rename.className='btn';rename.textContent='Save';rename.onclick=async()=>{let name=input.value.trim();if(!name||name.toLowerCase()==='uncategorized'||noteTypes.some(x=>x.id!==t.id&&x.label.toLowerCase()===name.toLowerCase())){$('noteTypesMessage').textContent='Enter a unique note type.';return;}t.label=name;await storeNoteTypes()};let remove=document.createElement('button');remove.className='btn';remove.textContent='×';remove.setAttribute('aria-label','Remove '+t.label+' category (keeps notes)');remove.onclick=async()=>{noteTypes=noteTypes.filter(x=>x.id!==t.id);await storeNoteTypes()};row.append(input,rename,remove);list.append(row)}}
+async function storeNoteTypes(){await saveSetting(state.db,'note-types-v1',noteTypes);if(!['all','recent','fav','uncategorized'].includes(state.notesFilter)&&!noteTypes.some(t=>t.id===state.notesFilter))state.notesFilter='all';populateNoteTypeChoices();renderNoteTypes();$('noteTypesMessage').textContent='Note types saved. Existing notes are preserved.';if(! $('panelNotes').hidden)await refreshNotesListInto($('notesListMain'));}
+async function reloadNoteTypes(){let saved=await loadSetting(state.db,'note-types-v1');if(Array.isArray(saved))noteTypes=saved.filter(t=>typeof t?.id==='string'&&typeof t?.label==='string'&&t.id!=='uncategorized');populateNoteTypeChoices();renderNoteTypes()}
+
 function openNoteModalForSelected() {
   if (!ensureSelected()) return;
 
@@ -1345,7 +1289,7 @@ function openNoteModalForSelected() {
   if ($("notePreview")) $("notePreview").textContent = v.text;
 
   if ($("noteFavoriteToggle")) $("noteFavoriteToggle").checked = !!st.noteFavorite;
-  if ($("noteTypeSelect")) $("noteTypeSelect").value = st.noteType || "study";
+  if ($("noteTypeSelect")) { populateNoteTypeChoices(); $("noteTypeSelect").value = noteTypeId(st.noteType); }
   if ($("noteText")) $("noteText").value = st.note || "";
 
   if ($("noteModal")) $("noteModal").hidden = false;
@@ -1395,6 +1339,14 @@ function setupNoteModal() {
  * 20) VERSE ACTIONS (style upsert)
  * ============================================================================= */
 
+async function editSelectedWords(index=null){
+ if(!ensureSelected())return;
+ const v=state.selected,translation=state.translation,ref=state.selectedKey;
+ if(index!==null){await wordActions(v,translation,index,v.style,async marks=>{if(state.selectedKey!==ref||state.translation!==translation)throw Error('Selection changed');await upsertSelectedStyle({wordStudy:wordStudyPatch(state.selected.style,translation,v.text,marks)});});return;}
+ const marks=await editWords(v,v.style,translation);if(marks===null||state.selected!==v||state.translation!==translation)return;
+ await upsertSelectedStyle({wordStudy:wordStudyPatch(v.style,translation,v.text,marks)});toast('Word formatting saved');
+}
+
 async function upsertSelectedStyle(patch) {
   if (!ensureSelected()) return;
 
@@ -1404,7 +1356,7 @@ async function upsertSelectedStyle(patch) {
   const current =
     state.stylesMap.get(key) || {
       key,
-      translation: state.translation,
+      translation: "SHARED",
       book: v.book,
       chapter: v.chapter,
       verse: v.verse,
@@ -1420,6 +1372,7 @@ async function upsertSelectedStyle(patch) {
   const next = { ...current, ...patch, updatedAt: Date.now() };
 
   await saveVerseStyle(state.db, next);
+  journey?.study();
 
   // Update cache maps
   state.stylesMap.set(key, next);
@@ -1464,35 +1417,17 @@ function setupVerseToolbar() {
 
   on("verseBookmarkBtn", "click", async () => {
     if (!ensureSelected()) return;
-    await upsertSelectedStyle({ bookmarked: !state.selected.style?.bookmarked });
+    const saved = !state.selected.style?.bookmarked;
+    await upsertSelectedStyle({ bookmarked: saved });
+    toast(saved ? "Verse saved" : "Verse removed from Saved");
   });
 
-  // Highlight menu toggle
-  on("highlightBtn", "click", (e) => {
-    e.stopPropagation();
-    if ($("colorMenu")) $("colorMenu").hidden = !$("colorMenu").hidden;
+  on("highlightBtn", "click", async () => {
+    if(!ensureSelected())return;const v=state.selected,translation=state.translation;
+    const choice=await chooseHighlight();if(choice===null||state.selected!==v||state.translation!==translation)return;
+    if(choice==='words')await editSelectedWords();else {await upsertSelectedStyle({color:choice});toast(choice==='none'?'Highlight removed':'Verse highlighted');}
   });
-
-  // Choose highlight color
-  document.addEventListener("click", async (e) => {
-    const menu = $("colorMenu");
-    if (!menu) return;
-
-    const btn = e.target.closest("#colorMenu [data-color]");
-    if (!btn) return;
-
-    if (!ensureSelected()) return;
-
-    const c = btn.dataset.color;
-    menu.hidden = true;
-    await upsertSelectedStyle({ color: c || "none" });
-  });
-
-  // Close color menu on outside click
-  document.addEventListener("click", (e) => {
-    if (e.target.closest(".toolgroup") || e.target.closest("#colorMenu")) return;
-    if ($("colorMenu")) $("colorMenu").hidden = true;
-  });
+  $('verses')?.addEventListener('word-study-longpress',async e=>{const {verse,index}=e.detail;if(state.selectedKey!==`${verse.book}|${verse.chapter}|${verse.verse}`)selectVerse(verse);await editSelectedWords(index);});
 
   on("noteBtn", "click", openNoteModalForSelected);
   on("verseHelpBtn", "click", openDiveDeeperForSelected);
@@ -1512,9 +1447,7 @@ async function refreshNotesListInto(targetEl) {
 
   let filtered = all;
   if (state.notesFilter === "fav") filtered = all.filter((n) => !!n.noteFavorite);
-  if (state.notesFilter === "study") filtered = all.filter((n) => (n.noteType || "study") === "study");
-  if (state.notesFilter === "research") filtered = all.filter((n) => (n.noteType || "study") === "research");
-  if (state.notesFilter === "personal") filtered = all.filter((n) => (n.noteType || "study") === "personal");
+  if (!["all","recent","fav"].includes(state.notesFilter)) filtered = all.filter(n => noteTypeId(n.noteType) === state.notesFilter);
 
   filtered = filtered.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
@@ -1534,7 +1467,7 @@ async function refreshNotesListInto(targetEl) {
 
     const t = document.createElement("div");
     t.className = "list-title";
-    t.textContent = `${n.book} ${n.chapter}:${n.verse} • ${(n.noteType || "study").toUpperCase()}${
+    t.textContent = `${n.book} ${n.chapter}:${n.verse} • ${noteTypeLabel(n.noteType)}${
       n.noteFavorite ? " • ★" : ""
     }`;
 
@@ -1553,8 +1486,8 @@ async function refreshNotesListInto(targetEl) {
       await openChapter(n.book, n.chapter);
 
       const vv = state.verses.find((x) => x.verse === n.verse);
-      if (vv) selectVerse(vv);
-
+      if (!vv) { toast("This verse is not available in the selected translation."); return; }
+      selectVerse(vv);
       openNoteModalForSelected();
     });
 
@@ -1570,34 +1503,26 @@ function setupNotesPanel() {
   if ($("notesAllBtn")) {
     $("notesAllBtn").addEventListener("click", async () => {
       state.notesFilter = "all";
+    if ($("notesTypeFilter")) $("notesTypeFilter").value="all";
       if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
     });
   }
 
   on("notesRecentBtn", "click", async () => {
     state.notesFilter = "recent";
+    if ($("notesTypeFilter")) $("notesTypeFilter").value="all";
     if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
   });
 
   on("notesFavBtn", "click", async () => {
     state.notesFilter = "fav";
+    if ($("notesTypeFilter")) $("notesTypeFilter").value="all";
     if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
   });
 
-  on("notesStudyBtn", "click", async () => {
-    state.notesFilter = "study";
-    if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
-  });
-
-  on("notesResearchBtn", "click", async () => {
-    state.notesFilter = "research";
-    if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
-  });
-
-  on("notesPersonalBtn", "click", async () => {
-    state.notesFilter = "personal";
-    if ($("notesListMain")) await refreshNotesListInto($("notesListMain"));
-  });
+  on("notesTypeFilter", "change", async () => {state.notesFilter=$("notesTypeFilter").value;await refreshNotesListInto($("notesListMain"));});
+  on("manageNoteTypesBtn", "click", () => { $("settingsBtn").click(); $("noteTypesSettings").open=true; $("noteTypesSettings").scrollIntoView({block:"start"}); });
+  on("addNoteTypeBtn", "click", async () => {let input=$("newNoteType"), name=input.value.trim(); if(!name||noteTypes.some(t=>t.label.toLowerCase()===name.toLowerCase())||name.toLowerCase()==='uncategorized'){ $("noteTypesMessage").textContent="Enter a unique note type.";return;} noteTypes.push({id:'custom-'+(crypto.randomUUID?.()||Date.now().toString(36)),label:name}); input.value=''; await storeNoteTypes(); });
 }
 
 /* =============================================================================
@@ -1657,7 +1582,7 @@ async function renderVerseBookmarksOnlyInto(targetEl) {
   targetEl.innerHTML = "";
 
   if (!filtered.length) {
-    targetEl.innerHTML = `<div class="hint">No verse bookmarks yet.</div>`;
+    targetEl.innerHTML = `<div class="hint">No saved verses yet.</div>`;
     return;
   }
 
@@ -1671,7 +1596,7 @@ async function renderVerseBookmarksOnlyInto(targetEl) {
 
     const sub = document.createElement("div");
     sub.className = "list-sub";
-    sub.textContent = `🔖 Bookmarked verse`;
+    sub.textContent = `Saved verse`;
 
     const actions = document.createElement("div");
     actions.className = "list-actions";
@@ -1684,7 +1609,7 @@ async function renderVerseBookmarksOnlyInto(targetEl) {
       await openChapter(s.book, s.chapter);
 
       const vv = state.verses.find((x) => x.verse === s.verse);
-      if (vv) selectVerse(vv);
+      if (vv) { selectVerse(vv); $("verses").querySelector(`[data-key="${s.book}|${s.chapter}|${s.verse}"]`)?.scrollIntoView({block:"center"}); }
     });
 
     actions.appendChild(btn);
@@ -1700,9 +1625,9 @@ async function renderHighlightsOnlyInto(targetEl) {
 
   const items = await listAllStyles(state.db, state.translation);
 
-  let filtered = items.filter((s) => s.color && s.color !== "none");
+  let filtered = items.filter((s) => (s.color && s.color !== "none") || highlightColorsFor(s,state.translation).length);
   if (state.highlightFilter && state.highlightFilter !== "all") {
-    filtered = filtered.filter((s) => String(s.color).toLowerCase() === state.highlightFilter);
+    filtered = filtered.filter((s) => String(s.color).toLowerCase() === state.highlightFilter || highlightColorsFor(s,state.translation).includes(state.highlightFilter));
   }
 
   filtered = filtered.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -1724,7 +1649,8 @@ async function renderHighlightsOnlyInto(targetEl) {
 
     const sub = document.createElement("div");
     sub.className = "list-sub";
-    sub.textContent = `Highlight: ${hlLabel(s.color)}`;
+    const wordColors=highlightColorsFor(s,state.translation);
+    sub.textContent = [s.color && s.color!=="none" ? `Verse: ${hlLabel(s.color)}` : "", wordColors.length ? `Words (${state.translation}): ${wordColors.map(hlLabel).join(", ")}` : ""].filter(Boolean).join(" · ");
 
     const actions = document.createElement("div");
     actions.className = "list-actions";
@@ -1749,33 +1675,7 @@ async function renderHighlightsOnlyInto(targetEl) {
 }
 
 function setupBookmarksPanel() {
-  const sel = $("hlFilterSelect");
-
-  if (sel && !sel.dataset.wired) {
-    sel.dataset.wired = "1";
-    sel.addEventListener("change", async () => {
-      state.highlightFilter = sel.value || "all";
-      if ($("bookmarksListMain")) await renderHighlightsOnlyInto($("bookmarksListMain"));
-    });
-  }
-
-  on("bookmarksChaptersBtnMain", "click", () => {
-    if (sel) sel.hidden = true;
-    if ($("bookmarksListMain")) renderChapterBookmarksInto($("bookmarksListMain"));
-  });
-
-  on("bookmarksVersesBtnMain", "click", () => {
-    if (sel) sel.hidden = true;
-    if ($("bookmarksListMain")) renderVerseBookmarksOnlyInto($("bookmarksListMain"));
-  });
-
-  on("bookmarksHighlightsBtnMain", "click", () => {
-    if (sel) {
-      sel.hidden = false;
-      populateHighlightFilterUI();
-    }
-    if ($("bookmarksListMain")) renderHighlightsOnlyInto($("bookmarksListMain"));
-  });
+  on("hlFilterSelect", "change", async () => {state.highlightFilter=$("hlFilterSelect").value||"all";await renderHighlightsOnlyInto($("highlightsListMain"));});
 }
 
 /* =============================================================================
@@ -1790,9 +1690,11 @@ function setupSearch() {
     if ($("searchStatus")) $("searchStatus").textContent = "Searching…";
 
     const storeName = storeForSearch(state.translation);
+    journey?.search(q);
     const hits = await searchTextCursor(state.db, storeName, q, 120);
 
     if ($("searchStatus")) $("searchStatus").textContent = `${hits.length} result(s)`;
+    $("nl-search-dialog").close();
     openOverlay("Search Results");
 
     const body = $("overlayBody");
@@ -1806,8 +1708,11 @@ function setupSearch() {
         actionText: "Open",
         onAction: async () => {
           closeOverlay();
+          document.querySelector('#nl-nav [data-page="bible"]')?.click();
           setMainTab("reader");
+          state.book=h.book; populateChapters();
           await openChapter(h.book, h.chapter);
+          const row=state.verses.find(v=>v.verse===h.verse); if(row) { selectVerse(row); $("verses").querySelector(`[data-key="${h.book}|${h.chapter}|${h.verse}"]`)?.scrollIntoView({block:"center"}); }
         }
       }))
     );
@@ -1824,14 +1729,6 @@ function setupSearch() {
  * ============================================================================= */
 
 function setupQuickActions() {
-  on("bookmarkBtn", "click", async () => {
-    const saved = await toggleBookmark(state.db, {
-      translation: state.translation,
-      book: state.book,
-      chapter: state.chapter
-    });
-    toast(saved ? "Chapter bookmark saved." : "Chapter bookmark removed.");
-  });
 
   on("copyBtn", "click", async () => {
     const title = `${state.translation} ${state.book} ${state.chapter}`;
@@ -1855,6 +1752,7 @@ async function init() {
   setupInstallButton();
 
   state.db = await openDb();
+  await migrateSharedStudy(state.db);
 
   if ($("netStatus")) setNetStatus($("netStatus"));
   if ($("dbStatus")) $("dbStatus").textContent = "IndexedDB ready";
@@ -1866,10 +1764,11 @@ async function init() {
 
   // Load saved translation
   const savedT = await loadSetting(state.db, "translation");
-  if (savedT) state.translation = savedT;
+  if (TRANSLATIONS.some(t => t.id === savedT)) state.translation = savedT;
 
   // Load highlight label customizations
   await loadHighlightLabels();
+  await reloadNoteTypes();
 
   setTranslationHint();
 
@@ -1878,6 +1777,9 @@ async function init() {
 
   setupOverlayClose();
   setupSettings();
+  setupOriginalLanguage();
+  setupStudyLibrary();
+  setupCredits();
 
   setupSidebarCollapse();
   await restoreSidebarState();
@@ -1922,6 +1824,11 @@ async function init() {
 
   await openChapter(state.book, state.chapter);
 
+  try {
+    journey = await initJourney({db:state.db, refresh:async()=>{ await openChapter(state.book,state.chapter); if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain")); if (!$("panelBookmarks").hidden) await renderVerseBookmarksOnlyInto($("bookmarksListMain")); if (!$("panelHighlights").hidden) await renderHighlightsOnlyInto($("highlightsListMain")); }, reloadNoteTypes, reloadHighlightPreferences:async()=>{await loadHighlightLabels();populateHighlightLabelsUI();populateHighlightFilterUI();}, noteTypeOptions:()=>[...noteTypes,{id:'uncategorized',label:'Uncategorized'}], translation:()=>state.translation, open:async (b,c,v)=>{setMainTab("reader");state.book=b;populateChapters();await openChapter(b,c);let row=state.verses.find(x=>x.verse===v);if(row){selectVerse(row);document.querySelector(`[data-key="${b}|${c}|${v}"]`)?.scrollIntoView({block:"center"});}}});
+    $("nl-nav").hidden=false;
+  } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
+
   window.addEventListener("resize", () => {
     if (!isMobileLayout()) {
       document.body.classList.remove("sidebar-drawer-open");
@@ -1930,3 +1837,5 @@ async function init() {
 }
 
 init();
+
+setupDesign();

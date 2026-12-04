@@ -345,44 +345,7 @@ select.input{
 }
 
 .toolgroup{ position:relative; }
-.colormenu{
-  position:absolute;
-  top: 38px;
-  right: 0;
-  z-index: 20;
-  display:flex;
-  gap:10px;
-  align-items:center;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--shadow);
-}
-.colormenu .swatch{
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  border: 1px solid var(--border);
-  cursor:pointer;
-  padding:0;
-  background: rgba(255,255,255,.02);
-}
-.colormenu .swatch[data-color="gold"]{ background: rgba(255,205,92,.95); }
-.colormenu .swatch[data-color="mint"]{ background: rgba(62,230,210,.95); }
-.colormenu .swatch[data-color="lav"] { background: rgba(124,92,255,.95); }
-.colormenu .swatch[data-color="rose"]{ background: rgba(255,77,109,.95); }
-.colormenu .swatch[data-color="sky"] { background: rgba(120,190,255,.95); }
-.colormenu .clear{
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  border-radius: 999px;
-  padding: 6px 10px;
-  cursor:pointer;
-  font-size: 11px;
-}
-.colormenu .clear:hover{ border-color: rgba(0,122,204,.55); }
+
 
 .reader{
   padding: 12px;
@@ -429,11 +392,6 @@ select.input{
   font-size: var(--reader-font-size);
 }
 
-.verse.hl-gold { background: rgba(255,205,92,.12); border-color: rgba(255,205,92,.14); }
-.verse.hl-mint { background: rgba(62,230,210,.10); border-color: rgba(62,230,210,.14); }
-.verse.hl-lav  { background: rgba(124,92,255,.10); border-color: rgba(124,92,255,.14); }
-.verse.hl-rose { background: rgba(255,77,109,.10); border-color: rgba(255,77,109,.14); }
-.verse.hl-sky  { background: rgba(120,190,255,.10); border-color: rgba(120,190,255,.14); }
 .verse.underline .verse-text{ text-decoration: underline; text-underline-offset: 3px; }
 .verse.bold .verse-text{ font-weight: 900; }
 
@@ -653,10 +611,7 @@ select.input{
    ========================= */
 
 /* WebKit browsers (Chrome, Edge, Safari) */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+
 
 ::-webkit-scrollbar-track {
   background: #0f1216; /* deep dark background */

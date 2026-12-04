@@ -1,3 +1,5 @@
+import { translationStore } from "./translations.js";
+import { SHARED_STUDY, sharedStudyKey, isSharedStudy, migrateStudyRows } from "./study-data.js";
 /**
  * providers.js
  * -----------------------------------------------------------------------------
@@ -26,7 +28,7 @@ export function bookmarkKey(translation, book, chapter) {
 }
 
 export function verseStyleKey(translation, book, chapter, verse) {
-  return `${translation}|${book}|${chapter}|${verse}`;
+  return sharedStudyKey(book, chapter, verse);
 }
 
 /* ----------------------------- Chapters ---------------------------- */
@@ -47,24 +49,8 @@ export async function getChapterKJV(db, book, chapter) {
  * - KJV, ESV, NIV, AMP, AMPC, NVI-ES
  */
 export async function getChapterOffline(db, translationId, book, chapter) {
-  const id = String(translationId || "").toUpperCase();
-  switch (id) {
-    case "KJV":
-      return getChapterFromStore(db, stores().KJV_VERSES, book, chapter);
-    case "ESV":
-      return getChapterFromStore(db, stores().ESV_VERSES, book, chapter);
-    case "NIV":
-      return getChapterFromStore(db, stores().NIV_VERSES, book, chapter);
-    case "AMP":
-      return getChapterFromStore(db, stores().AMP_VERSES, book, chapter);
-    case "AMPC":
-      return getChapterFromStore(db, stores().AMPC_VERSES, book, chapter);
-    case "NVI-ES":
-    case "NVI_ES":
-      return getChapterFromStore(db, stores().NVI_ES_VERSES, book, chapter);
-    default:
-      return [];
-  }
+  const store = translationStore(translationId);
+  return store ? getChapterFromStore(db, store, book, chapter) : [];
 }
 
 /* -------- Legacy NIV provider cache path (optional / older builds) -------- */
@@ -129,17 +115,19 @@ export async function listBookmarks(db, translation) {
 export async function saveVerseStyle(db, style) {
   await putOne(db, stores().VERSE_STYLES, {
     ...style,
+    key: sharedStudyKey(style.book, style.chapter, style.verse),
+    translation: SHARED_STUDY,
     updatedAt: Date.now()
   });
 }
 
 export async function removeVerseStyle(db, translation, book, chapter, verse) {
   const key = verseStyleKey(translation, book, chapter, verse);
-  await deleteOne(db, stores().VERSE_STYLES, key);
+  await saveVerseStyle(db, { key, book, chapter, verse, color: "none", bookmarked: false, bold: false, underline: false, note: "" });
 }
 
 export async function getStylesForChapter(db, translation, book, chapter) {
-  const rows = await getAllByIndex(db, stores().VERSE_STYLES, "by_ref", [translation, book, chapter]);
+  const rows = await getAllByIndex(db, stores().VERSE_STYLES, "by_ref", [SHARED_STUDY, book, chapter]);
   const map = new Map();
   for (const r of rows) map.set(r.key, r);
   return map;
@@ -148,8 +136,35 @@ export async function getStylesForChapter(db, translation, book, chapter) {
 export async function listAllStyles(db, translation) {
   const all = await getAll(db, stores().VERSE_STYLES);
   return all
-    .filter(s => s.translation === translation)
+    .filter(isSharedStudy)
     .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+// Run before rendering. Legacy data stays available for recovery in backups.
+export async function migrateSharedStudy(db) {
+  // Read and write within the same transaction, including when two tabs launch.
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(stores().VERSE_STYLES, "readwrite");
+    const store = tx.objectStore(stores().VERSE_STYLES);
+    const request = store.getAll();
+    let count = 0;
+    request.onsuccess = () => {
+      try {
+        const migrated = migrateStudyRows(request.result);
+        count = migrated.length;
+        for (const row of migrated) store.put(row);
+      } catch (error) { tx.abort(); reject(error); }
+    };
+    tx.oncomplete = () => resolve(count);
+    tx.onabort = () => reject(tx.error || new Error("Study migration aborted"));
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Old backups are converted independently, so they can restore edited records.
+export async function restoreStudyRows(db, rows) {
+  const migrated = migrateStudyRows(rows);
+  await putMany(db, stores().VERSE_STYLES, [...rows, ...migrated]);
 }
 
 export async function listNotes(db, translation) {

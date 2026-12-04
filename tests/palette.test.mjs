@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { COLORS, PALETTE, normalizeFavorites, setPalettePreferences, paletteFavorites, colorLabel } from '../js/highlight-colors.js';
+import { applyWordPatch, wordMarks, wordStudyPatch, highlightColorsFor } from '../js/word-study.js';
+assert.equal(COLORS.length,15);assert.equal(new Set(COLORS).size,15);assert.equal(new Set(PALETTE.map(c=>c.hex)).size,15);
+assert.deepEqual(COLORS.slice(0,5),['gold','mint','lav','rose','sky']);
+assert.deepEqual(normalizeFavorites(['coral','coral','bad','blue']),['coral','blue']);assert.equal(normalizeFavorites(COLORS).length,5);
+setPalettePreferences(['coral'],{coral:'Prayer'});assert.deepEqual(paletteFavorites(),['coral']);assert.equal(colorLabel('coral'),'Coral · Prayer');
+const text=COLORS.join(' ');let marks={};for(const [i,c] of COLORS.entries())marks=applyWordPatch(marks,[i],{color:c});
+const record={wordStudy:wordStudyPatch({},'KJV',text,marks)};assert.deepEqual(wordMarks(JSON.parse(JSON.stringify(record)),'KJV',text),marks);assert.deepEqual(highlightColorsFor(record,'KJV'),COLORS);assert.deepEqual(wordMarks(record,'ESV',text),{});
+console.log('PASS: all 15 palette IDs, favorites validation, labels, formatting persistence and translation isolation.');

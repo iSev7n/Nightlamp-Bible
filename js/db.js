@@ -13,7 +13,7 @@
  */
 
 export const DB_NAME = "nightlamp_bible";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 const STORES = {
   KJV_VERSES: "kjv_verses",
@@ -27,6 +27,25 @@ const STORES = {
   AMP_VERSES: "amp_verses",
   AMPC_VERSES: "ampc_verses",
   NVI_ES_VERSES: "nvi_es_verses",
+
+  VBG_VERSES: "bg_vbg_verses",
+  BKR_VERSES: "cs_bkr_verses",
+  SCH1951_VERSES: "de_sch1951_verses",
+  ASV_VERSES: "en_asv_verses",
+  CSB_VERSES: "en_csb_verses",
+  ENGRV_VERSES: "en_engrv_verses",
+  GNT_VERSES: "en_gnt_verses",
+  KJVA_VERSES: "en_kjva_verses",
+  NASB_VERSES: "en_nasb_verses",
+  NLT_VERSES: "en_nlt_verses",
+  WEB_VERSES: "en_web_verses",
+  APEE_VERSES: "fr_apee_verses",
+  IRB20_VERSES: "it_irb20_verses",
+  KRV_VERSES: "ko_krv_verses",
+  VULG_VERSES: "la_vulg_verses",
+  NVI_PT_VERSES: "pt_nvi_verses",
+  YTC_VERSES: "tr_ytc_verses",
+  CNVS_VERSES: "zh_cnvs_verses",
 
   BOOKMARKS: "bookmarks",
   VERSE_STYLES: "verse_styles",
@@ -66,6 +85,25 @@ export async function openDb() {
       ensureVerseStore(STORES.AMPC_VERSES);
       ensureVerseStore(STORES.NVI_ES_VERSES);
 
+      ensureVerseStore(STORES.VBG_VERSES);
+      ensureVerseStore(STORES.BKR_VERSES);
+      ensureVerseStore(STORES.SCH1951_VERSES);
+      ensureVerseStore(STORES.ASV_VERSES);
+      ensureVerseStore(STORES.CSB_VERSES);
+      ensureVerseStore(STORES.ENGRV_VERSES);
+      ensureVerseStore(STORES.GNT_VERSES);
+      ensureVerseStore(STORES.KJVA_VERSES);
+      ensureVerseStore(STORES.NASB_VERSES);
+      ensureVerseStore(STORES.NLT_VERSES);
+      ensureVerseStore(STORES.WEB_VERSES);
+      ensureVerseStore(STORES.APEE_VERSES);
+      ensureVerseStore(STORES.IRB20_VERSES);
+      ensureVerseStore(STORES.KRV_VERSES);
+      ensureVerseStore(STORES.VULG_VERSES);
+      ensureVerseStore(STORES.NVI_PT_VERSES);
+      ensureVerseStore(STORES.YTC_VERSES);
+      ensureVerseStore(STORES.CNVS_VERSES);
+
       // NIV cache (legacy)
       if (!db.objectStoreNames.contains(STORES.NIV_CACHE)) {
         const s = db.createObjectStore(STORES.NIV_CACHE, { keyPath: "key" });
@@ -93,7 +131,12 @@ export async function openDb() {
       }
     };
 
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    req.onblocked = () => reject(new Error("Close other Nightlamp tabs and reload to upgrade the database."));
     req.onerror = () => reject(req.error);
   });
 }
