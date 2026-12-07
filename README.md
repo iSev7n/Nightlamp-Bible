@@ -387,3 +387,12 @@ KJV-derived speech projections embedded in the existing NIV, ESV, NLT, NASB and 
 - Local achievement sounds: Common–Epic use `unlock.mp3`; Legendary, Mythic and Eternal use `unlock2.mp3`.
 - Achievement sound toggle and independent volume under Daily Goals & Notifications. Sounds follow the existing notification queue and are cached offline; browser audio permissions may require interaction first.
 - No Scripture XML or database schema changes. Sound assets were supplied by the project owner; confirm redistribution rights before publishing publicly.
+
+### v2.6.10 — Update & Data Protection
+- Checks the online release marker at startup, when reconnecting, when returning to the app, and manually in Settings → About Nightlamp.
+- Downloads the required application files before offering an update; waits for approval or for all older windows to close. Save open edits before updating.
+- Cache repair refreshes application files for the current release without clearing IndexedDB, localStorage or optional study packs. A failed network download leaves the existing files in place.
+- Optional backup export before updating, with the last export date in About and Data & Storage. Verify the downloaded JSON is saved; browser deletion is not recoverable from the app itself. The existing backup format and restore behavior are unchanged.
+- First upgrade from older releases: close all Nightlamp windows and reopen online. If stuck, visit `update.html` at the same deployment URL (e.g. `https://isev7n.github.io/Nightlamp-Bible/update.html?fresh=2610`) and use the safe updater. Do not clear site data.
+- Future releases: bump `APP_VERSION` in `js/updates.js`, `VERSION` in `sw.js`, `version.json`, and the displayed version in `index.html` together. Publish the complete release before testing updates. Old unscoped legacy caches are retained to avoid deleting another deployment's cache; only obsolete scope-specific application caches are removed.
+- Automated checks: `node --experimental-default-type=module --test tests/*.mjs`. Actual mobile update and backup download require device testing.

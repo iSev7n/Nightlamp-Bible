@@ -1,3 +1,4 @@
+import { setupUpdates } from './updates.js';
 import { audio, audioDefaults, setupAudio } from './audio.js';
 import { setupSettingsMenu, showSettingsPage } from './settings-menu.js';
 import { timestampLabel, shareVerse, speakVerse } from './refinement.js';
@@ -454,7 +455,8 @@ function renderTimelineInto(targetEl) {
 
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
-  await navigator.serviceWorker.register("./sw.js");
+  try { return await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}); }
+  catch(e) { console.warn("Nightlamp service worker registration failed",e); }
 }
 
 function setupInstallButton() {
@@ -1749,7 +1751,7 @@ function setupQuickActions() {
  * ============================================================================= */
 
 async function init() {
-  await registerServiceWorker();
+  const updateRegistration = await registerServiceWorker();
   setupInstallButton();
 
   state.db = await openDb();
@@ -1831,6 +1833,7 @@ async function init() {
     $("nl-nav").hidden=false;
   } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
 
+  setupUpdates(updateRegistration, {flush:()=>journey?.flush(), backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")});
   window.addEventListener("resize", () => {
     if (!isMobileLayout()) {
       document.body.classList.remove("sidebar-drawer-open");

@@ -688,9 +688,10 @@ export async function initJourney(ctx) {
     function settings() {
         let p = s.prefs;
         const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
+        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<p id="nl-backup-date" class="nl-muted"></p><label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
         applyAppearance();
         refreshSettingsMenu();
+        document.dispatchEvent(new Event("nl-backup-rendered"));
     }
     function changePref(el) {
         let k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : ['size', 'bibleSize', 'goal', 'achievementVolume'].includes(k) ? Number(el.value) : el.value;
@@ -740,6 +741,25 @@ export async function initJourney(ctx) {
         root.innerHTML = `<div class="nl-wrap nl-devotion">${btn('← Back to plan', 'back-plan')}${head(esc(p.title), `Day ${planDay + 1} · ${['Reflect', 'Pray', 'Take the next step'][step]}`, st.done.includes(planDay)?'✓ Day completed · Review':'Scripture reading complete')}<div class="nl-dev-steps">${btn('✓ Read','dev-read')}${['Reflect', 'Pray', 'Encouragement'].map((v, i) => `<button data-action="dev-stage:${i}" class="${i === step ? 'active' : i < entry.maxStep || st.done.includes(planDay) ? 'done' : ''}" ${i>entry.maxStep&&!st.done.includes(planDay)?'disabled':''}>${i < entry.maxStep || st.done.includes(planDay) ? '✓ ' : ''}${v}</button>`).join('')}</div><section class="nl-card ${step === 0 ? 'nl-reflect-single' : ''}">${step === 0 ? `<div class="nl-eyebrow">QUESTION ${q + 1} OF 3</div><div class="nl-reflect-dots">${[0, 1, 2].map(i => `<span class="${i <= q ? 'done' : ''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q] ? 'open' : ''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q] || '')}</textarea><small>Saved on this device automatically.</small></details>` : step === 1 ? `<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>` : `<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`}</section><div class="nl-dev-actions">${step || q ? btn('← Back', 'dev-back') : ''}${btn(step === 0 ? (q < 2 ? 'Next question →' : 'Continue to prayer →') : step === 1 ? 'Continue to encouragement →' : st.done.includes(planDay)?'Return to plan':'Complete day ✓', 'dev-next', 'primary')}</div></div>`;
         root.scrollTop = 0;
     }
+    const exportBackup = async () => {
+            await save();
+            let payload = {
+                format: 'nightlamp-2',
+                journey: s,
+                styles: await getAll(db, stores().VERSE_STYLES),
+                bookmarks: await getAll(db, stores().BOOKMARKS),
+                noteTypes: await loadSetting(db, 'note-types-v1'),
+                highlightPreferences: {favorites:paletteFavorites(),labels:Object.fromEntries(await Promise.all(COLORS.map(async c=>[c,await loadSetting(db,`hlLabel_${c}`)])))}
+            };
+            let url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+            let link = document.createElement('a');
+            link.href = url;
+            link.download = `nightlamp-${date()}.json`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            await saveSetting(db, "last-backup-export", new Date().toISOString());
+            document.dispatchEvent(new Event("nl-backup-exported"));
+    };
     async function action(a, wordIndex=null) {
         if (a === 'mark-plan-read') {
             markPlanRead();
@@ -964,23 +984,7 @@ export async function initJourney(ctx) {
             settings();
             return;
         }
-        if (a === 'export') {
-            let payload = {
-                format: 'nightlamp-2',
-                journey: s,
-                styles: await getAll(db, stores().VERSE_STYLES),
-                bookmarks: await getAll(db, stores().BOOKMARKS),
-                noteTypes: await loadSetting(db, 'note-types-v1'),
-                highlightPreferences: {favorites:paletteFavorites(),labels:Object.fromEntries(await Promise.all(COLORS.map(async c=>[c,await loadSetting(db,`hlLabel_${c}`)])))}
-            };
-            let url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
-            let link = document.createElement('a');
-            link.href = url;
-            link.download = `nightlamp-${date()}.json`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            return;
-        }
+        if (a === 'export') { await exportBackup(); return; }
         if (!current)
             return;
         let v = current.v;
@@ -1235,6 +1239,8 @@ export async function initJourney(ctx) {
     show('home');
     return {
         settings,
+        flush: save,
+        exportBackup,
         audioChapter:()=>!!s.prefs.audioChapter,
         audioPrefs:()=>({...audioDefaults,...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]??audioDefaults[k]]))}),
         setAudioPrefs:patch=>{Object.assign(s.prefs,patch);save();},
