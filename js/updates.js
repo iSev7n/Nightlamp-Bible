@@ -1,5 +1,5 @@
 // Updates are independent of personal data. No storage reset or DB migration.
-export const APP_VERSION='2.6.12';
+export const APP_VERSION='2.6.13';
 export function compareVersions(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 export function workerRequest(worker,type,timeout=120000){return new Promise((resolve,reject)=>{if(!worker)return reject(Error('No active service worker'));const channel=new MessageChannel();const done=(error,value)=>{clearTimeout(timer);channel.port1.close();error?reject(error):resolve(value);};const timer=setTimeout(()=>done(Error('Worker did not respond. Retry when connected.')),timeout);channel.port1.onmessage=e=>done(null,e.data);try{worker.postMessage({type},[channel.port2]);}catch(e){done(e);}});}
 export function setupUpdates(reg,{flush,backup,lastBackup}={}){

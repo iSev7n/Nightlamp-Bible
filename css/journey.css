@@ -1051,3 +1051,6 @@ body.sidebar-drawer-open::before{display:none!important}
 .nl-stage.nl-drag-active{cursor:grabbing}
 .nl-stage.nl-drag-active>.nl-verse{animation:none;will-change:transform}
 .nl-drag-preview{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;pointer-events:none;background:var(--scroll-bg);will-change:transform}
+
+/* A word-started drag uses the same touch policy as the page. Long verses keep native pan-y. */
+.nl-stage.nl-drag-ready .nl-scripture,.nl-stage.nl-drag-ready .nl-word-text,.nl-stage.nl-drag-ready .ws-marked-word{touch-action:none}

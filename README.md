@@ -408,3 +408,8 @@ KJV-derived speech projections embedded in the existing NIV, ESV, NLT, NASB and 
 - Preview pages are inert and do not change reading progress or narration until a transition commits.
 - Quick Word Studio study shortcuts share the same button classes.
 - No database migration; existing application update and backup mechanisms retained.
+
+### v2.6.13 — Scripture Drag Fix
+- Ignore descendant lost-pointer-capture events when touch capture transfers from a word to the scroll stage; still cancel when the stage itself loses capture.
+- Match the touch policy of Scripture words to the fluid paging stage; preserve native scrolling for long verses and stationary long-press word study.
+- No database changes.
