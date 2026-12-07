@@ -1,3 +1,4 @@
+import { attachScrollGesture } from './scroll-gesture.js';
 import { refreshSettingsMenu } from './settings-menu.js';
 import { audio, audioDefaults } from './audio.js';
 import { shuffled, countRead, shareVerse, speakVerse, extraIcons, markSpeech } from './refinement.js';
@@ -431,7 +432,9 @@ export async function initJourney(ctx) {
         return `<button class="nl-button ${cls} ${back ? 'nl-back-icon nl-ui-icon' : ''}" data-action="${action}" ${back ? `aria-label="${esc(label.replace('← ', 'Back to ').replace('Back to Back', 'Back'))}" title="${esc(label)}"` : ''}>${back ? icon('back') : label}</button>`;
     };
     const head = (label, title, sub) => `<div class="nl-eyebrow">${label}</div><h1>${title}</h1><p class="nl-muted">${sub}</p>`;
+    let disposeScrollGesture = null;
     function show(p, refresh = true) {
+        disposeScrollGesture?.(); disposeScrollGesture = null;
         if(page!==p)audio.stop();
         page = p;
         token++;
@@ -486,9 +489,9 @@ export async function initJourney(ctx) {
         });
         return `<section class="nl-card nl-daily"><div class="nl-eyebrow">VERSE OF THE DAY</div><p id="nl-daily-text" data-ref="${r}">Loading Scripture…</p><small>${esc(b)} ${c}:${v} · ${esc(ctx.translation())}</small><div class="nl-line nl-daily-actions">${btn('Read in context', 'daily-context')}${scrollActionButton('daily-copy')}${scrollActionButton('daily-share')}${scrollActionButton('daily-listen')}</div></section>`;
     }
-    async function fetchVerse(r) {
+    async function fetchVerse(r, translation=ctx.translation()) {
         let [b, c, v] = r.split('|');
-        let rows = await getChapterOffline(db, ctx.translation(), b, +c);
+        let rows = await getChapterOffline(db, translation, b, +c);
         return rows.find(x => x.verse === +v) || null;
     }
     const modeKey = () => mode === 'custom' ? 'custom:'+customBook : mode;
@@ -512,8 +515,9 @@ export async function initJourney(ctx) {
         remember();
         show('scroll');
     }
-    let pendingScrollAudio = null;
+    let pendingScrollAudio = null, scrollHandoff = null;
     async function scroll() {
+        disposeScrollGesture?.(); disposeScrollGesture = null;
         const session = audio.session;
         if (session?.scroll) {
             if (pendingScrollAudio?.session !== session) {
@@ -541,10 +545,11 @@ export async function initJourney(ctx) {
         }, { passive: true });
         stage.addEventListener('touchend', e => {
             let dy = y - e.changedTouches[0].clientY;
-            if (Math.abs(dy) > 55 && edge(dy > 0 ? 1 : -1, startTop))
+            if (!stage.classList.contains('nl-drag-ready') && Math.abs(dy) > 55 && edge(dy > 0 ? 1 : -1, startTop))
                 move(dy > 0 ? 1 : -1);
         }, { passive: true });
         stage.addEventListener('wheel', e => {
+            if (stage.classList.contains('nl-drag-active')) { e.preventDefault(); return; }
             if (!edge(e.deltaY > 0 ? 1 : -1))
                 return;
             e.preventDefault();
@@ -557,7 +562,9 @@ export async function initJourney(ctx) {
             stage.innerHTML = '<p>No verses in this selection.</p>';
             return;
         }
-        let v = await fetchVerse(r);
+        const handoff=scrollHandoff;scrollHandoff=null;
+        const cached=handoff?.ref===r&&handoff.translation===ctx.translation()?handoff:null;
+        let v = cached?.row || await fetchVerse(r);
         if (t !== token || page !== 'scroll')
             return;
         if (!v) {
@@ -566,11 +573,28 @@ export async function initJourney(ctx) {
             stage.innerHTML = '<p>This verse is absent in the selected translation. Swipe to another verse or switch translation in Settings.</p>';
             return;
         }
-        let st = await getOne(db, stores().VERSE_STYLES, verseStyleKey(ctx.translation(), v.book, v.chapter, v.verse));
+        let st = cached ? cached.style : await getOne(db, stores().VERSE_STYLES, verseStyleKey(ctx.translation(), v.book, v.chapter, v.verse));
         if (t !== token)
             return;
-        stage.innerHTML = `<div class="nl-verse ${p.motion === 'fade' ? 'fade' : ''}"><small>${esc(v.book)} ${v.chapter}:${v.verse} · ${esc(ctx.translation())}</small><div class="nl-scripture"><sup ${p.numbers ? '' : 'hidden'}>${v.verse}</sup> <span class="nl-word-text">${esc(v.text)}</span></div><small id="nl-read-state">Reading…</small></div>`;
+        stage.innerHTML = `<div class="nl-verse ${p.motion === 'fade' && !cached ? 'fade' : ''}"><small>${esc(v.book)} ${v.chapter}:${v.verse} · ${esc(ctx.translation())}</small><div class="nl-scripture"><sup ${p.numbers ? '' : 'hidden'}>${v.verse}</sup> <span class="nl-word-text">${esc(v.text)}</span></div><small id="nl-read-state">Reading…</small></div>`;
         updateActionIcons(st,ctx.translation(),v);
+        const translation=ctx.translation(), previews=new Map(), preloaded=new Map();
+        const allowed=()=>t===token&&page==='scroll'&&!busy&&$('settingsModal').hidden&&!document.querySelector('dialog[open]');
+        disposeScrollGesture=attachScrollGesture(stage,{previews,canMove:dir=>pos+dir>=0&&pos+dir<queue.length,commit:dir=>{scrollHandoff=preloaded.get(dir)||null;move(dir);},boundary:dir=>{if(mode==='plan'&&dir===1)move(dir);},allowed});
+        // Previews are inert, use the same typography and never enter current/read state.
+        for(const dir of [-1,1]){
+            const adjacent=queue[pos+dir];if(!adjacent)continue;
+            const preview=document.createElement('div');preview.className='nl-drag-preview';preview.inert=true;preview.setAttribute('aria-hidden','true');
+            preview.innerHTML='<div class="nl-verse"><small>Loading Scripture…</small></div>';stage.append(preview);previews.set(dir,preview);
+            fetchVerse(adjacent,translation).then(async row=>{
+                if(!row){if(t===token)preview.textContent='Verse unavailable in this translation.';return;}
+                const style=await getOne(db,stores().VERSE_STYLES,verseStyleKey(translation,row.book,row.chapter,row.verse));
+                if(t!==token||!preview.isConnected)return;
+                preloaded.set(dir,{ref:adjacent,translation,row,style});
+                preview.innerHTML=`<div class="nl-verse"><small>${esc(row.book)} ${row.chapter}:${row.verse} · ${esc(translation)}</small><div class="nl-scripture"><sup ${p.numbers?'':'hidden'}>${row.verse}</sup> <span class="nl-word-text"></span></div><small>${(mode==='plan'?s.plans[planId]?.read?.[`${planDay}|${adjacent}`]:mode==='sequential'?s.read[adjacent]:modeState().read[adjacent])?'✓ Read':'Reading…'}</small></div>`;
+                const text=preview.querySelector('.nl-word-text'),scripture=preview.querySelector('.nl-scripture');renderWordText(text,row.text,style,translation);markSpeech(text,row,translation);scripture.classList.toggle('nl-shared-bold',!!style?.bold);scripture.classList.toggle('nl-shared-underline',!!style?.underline);for(const color of WORD_COLORS)scripture.classList.toggle('nl-whole-'+color,style?.color===color);
+            }).catch(console.warn);
+        }
         current = { v, elapsed: 0, required: Math.max(3, Math.min(45, Math.ceil(v.text.split(/\s+/).length / 4))), counted: mode === 'plan' ? !!(s.plans[planId]?.done?.includes(planDay)||s.plans[planId]?.read?.[`${planDay}|${r}`]) : !!(mode==='sequential'?s.read[r]:modeState().read[r]) };
         if (current.counted)
             $('nl-read-state').textContent = '✓ Read';
@@ -583,7 +607,7 @@ export async function initJourney(ctx) {
     }
     let lastWheel = 0;
     function move(n) {
-        if (page !== 'scroll' || busy || !$('settingsModal').hidden || document.querySelector('dialog[open]'))
+        if (page !== 'scroll' || busy || $('nl-stage')?.classList.contains('nl-drag-active') || !$('settingsModal').hidden || document.querySelector('dialog[open]'))
             return;
         let i = pos + n;
         if (i < 0 || i >= queue.length) {
@@ -1187,7 +1211,7 @@ export async function initJourney(ctx) {
     setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]') || !$('settingsModal').hidden || Date.now() - lastInput > 90000)
             return;
-        if (page === 'scroll' && current) {
+        if (page === 'scroll' && current && !$('nl-stage')?.classList.contains('nl-drag-active')) {
             if(mode==='plan'&&s.plans[planId]?.done?.includes(planDay))return;
             s.seconds++;
             today().seconds++;

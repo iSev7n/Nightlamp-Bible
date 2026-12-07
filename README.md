@@ -396,3 +396,15 @@ KJV-derived speech projections embedded in the existing NIV, ESV, NLT, NASB and 
 - First upgrade from older releases: close all Nightlamp windows and reopen online. If stuck, visit `update.html` at the same deployment URL (e.g. `https://isev7n.github.io/Nightlamp-Bible/update.html?fresh=2610`) and use the safe updater. Do not clear site data.
 - Future releases: bump `APP_VERSION` in `js/updates.js`, `VERSION` in `sw.js`, `version.json`, and the displayed version in `index.html` together. Publish the complete release before testing updates. Old unscoped legacy caches are retained to avoid deleting another deployment's cache; only obsolete scope-specific application caches are removed.
 - Automated checks: `node --experimental-default-type=module --test tests/*.mjs`. Actual mobile update and backup download require device testing.
+
+### v2.6.11 — Narration & Mobile Experience
+- Explicit narrator selection takes priority; normalized Android locale tags, grouped voice list, current-language filter, live refresh and unavailable-voice warnings. Preview uses the selected narrator and locale. Device engines may still substitute voices.
+- Quick Word Studio suppresses native selection on interactive Scripture and offers a Study Library shortcut at the current verse. Editable fields retain native selection.
+- Existing database and update manager retained.
+
+### v2.6.12 — Fluid Scroll Experience
+- Finger-tracked vertical paging with adjacent verse previews, distance/velocity snap, cancellation and boundary resistance. Mouse drag and existing keyboard/wheel navigation supported.
+- Long verses that exceed the viewport retain native scrolling and edge navigation. Reduced-motion preference removes snap animation.
+- Preview pages are inert and do not change reading progress or narration until a transition commits.
+- Quick Word Studio study shortcuts share the same button classes.
+- No database migration; existing application update and backup mechanisms retained.

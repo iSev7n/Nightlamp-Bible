@@ -1039,3 +1039,15 @@ body.sidebar-drawer-open::before{display:none!important}
 :root[data-nl-theme] #nl-page .nl-actions .scripture-action[data-action="bookmark"][aria-pressed="true"] {color:#ff416c!important}
 :root[data-nl-theme] #nl-page .nl-actions .scripture-action[data-action="highlight"][aria-pressed="true"] {color:var(--highlight-icon-color,#e6b94d)!important}
 .nl-update-banner{position:fixed;z-index:1000;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));box-sizing:border-box;background:var(--nl-panel,#192330);color:var(--nl-text,#f2f2f2);border:1px solid var(--nl-gold,#d5b477);border-radius:16px;padding:16px;box-shadow:0 8px 30px #0006}.nl-update-banner[hidden],.nl-update-panel [hidden]{display:none!important}.nl-update-banner p{margin:8px 0}.nl-update-banner small{display:block;margin-bottom:8px}.nl-update-panel h4{margin-top:0}.nl-update-panel p{overflow-wrap:anywhere}
+
+/* Quick word gestures own selection; editable fields elsewhere remain untouched. */
+.nl-word-interactive,.nl-word-interactive *, .quick-word,.quick-word *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.quick-word .nl-original-language{display:grid;gap:8px}
+.quick-word .ws-shell{overflow-y:auto}
+
+/* Fluid paging: keep native overflow for exceptionally long verses. */
+.nl-stage{position:relative}
+.nl-stage.nl-drag-ready{touch-action:none;overflow:hidden;cursor:grab}
+.nl-stage.nl-drag-active{cursor:grabbing}
+.nl-stage.nl-drag-active>.nl-verse{animation:none;will-change:transform}
+.nl-drag-preview{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;pointer-events:none;background:var(--scroll-bg);will-change:transform}

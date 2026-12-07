@@ -1,3 +1,4 @@
+import { openStudyLibrary } from './study-library.js';
 import { iconButton, confirmThemed } from './design-system.js';
 import { wordStudyContext, originalLanguagePanel } from './original-language.js';
 // Translation-local formatting, stored inside the shared verse record for backup compatibility.
@@ -42,6 +43,7 @@ function decorate(el, mark) {
 }
 export function renderWordText(el,text,style,translation) {
   const marks=wordMarks(style,translation,text);
+  el.classList.add('nl-word-interactive');
   el.replaceChildren();
 
   let index=0;
@@ -62,10 +64,10 @@ export function renderWordText(el,text,style,translation) {
 export function bindWordLongPress(el, open) {
  let timer=null, start=null, suppress=false;
  const cancel=()=>{clearTimeout(timer);timer=null;start=null;};
- el.onpointerdown=e=>{const word=e.target.closest('[data-word-index]');suppress=false;if(!word||e.button!==0)return;cancel();start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(!el.isConnected||document.querySelector('dialog[open]'))return;suppress=true;start=null;open(Number(word.dataset.wordIndex));},550);};
+ el.onpointerdown=e=>{const word=e.target.closest('[data-word-index]');suppress=false;cancel();if(!word||e.button!==0||e.isPrimary===false)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(!el.isConnected||document.querySelector('dialog[open]'))return;suppress=true;start=null;globalThis.getSelection?.()?.removeAllRanges();open(Number(word.dataset.wordIndex));},550);};
  el.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)cancel();};
  el.onpointerup=el.onpointercancel=el.onpointerleave=cancel;
- el.oncontextmenu=e=>{if(e.target.closest('[data-word-index]')&&(timer||suppress))e.preventDefault();};
+ el.oncontextmenu=e=>{if(e.target.closest('[data-word-index]'))e.preventDefault();};
  el.onclick=e=>{if(suppress){e.preventDefault();e.stopPropagation();suppress=false;}};
 }
 export function wordActions(verse,translation,index,style,onSave) {
@@ -77,7 +79,9 @@ export function wordActions(verse,translation,index,style,onSave) {
   const preview=d.querySelector('h2');preview.textContent=word;d.querySelector('.ws-ref').textContent=`${verse.book} ${verse.chapter}:${verse.verse} · ${translation}`;
   let marks=wordMarks(style,translation,verse.text),expanded=false,saving=false;
   const status=d.querySelector('.nl-quick-status'),shell=d.querySelector('.ws-shell');
-  shell.append(originalLanguagePanel(wordStudyContext(verse,translation,index,word)));
+  const links=originalLanguagePanel(wordStudyContext(verse,translation,index,word));
+  const library=document.createElement('button');library.type='button';library.className='nl-button nl-ol-launch';library.textContent='Study Library →';library.onclick=()=>{if(saving)return;d.close();openStudyLibrary({...verse,translation});};links.append(library);shell.append(links);
+  d.addEventListener('contextmenu',e=>e.preventDefault());globalThis.getSelection?.()?.removeAllRanges();
   const redraw=()=>{preview.className='';decorate(preview,marks[index]);for(const k of ['bold','underline'])d.querySelector(`[data-${k}]`).setAttribute('aria-pressed',String(!!marks[index]?.[k]));d.querySelectorAll('.study-swatch').forEach(b=>{const active=b.dataset.color===marks[index]?.color;b.setAttribute('aria-pressed',String(active));});};
   const apply=async patch=>{if(saving)return;const next=applyWordPatch(marks,[index],patch);if(JSON.stringify(next)===JSON.stringify(marks))return;saving=true;d.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent='Saving…';try{await onSave(next);marks=next;status.textContent='Saved';redraw();}catch(err){console.error(err);status.textContent='Unable to save. Try again.';}finally{saving=false;d.querySelectorAll('button').forEach(b=>b.disabled=false);}};
   const draw=()=>{paletteButtons(d.querySelector('.study-swatches'),c=>apply({color:c}),{all:expanded,clear:false});d.querySelector('[data-more]').textContent=expanded?'Favorite colors':'All 15 colors';redraw();};
