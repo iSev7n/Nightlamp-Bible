@@ -11,6 +11,93 @@ const rarityStyles = {
 let standardTimer;
 let pending = [];
 let playing = false;
+const soundFiles = ['unlock.mp3', 'unlock2.mp3'];
+export const achievementSoundFile = rarity => soundFiles[['Legendary','Mythic','Eternal'].includes(rarity) ? 1 : 0];
+let soundPrefs = () => ({achievementSound:true, achievementVolume:80, animations:true});
+let context, buffers = new Map(), activeSound, activeMedia;
+const soundUrl = file => new URL(`../assets/audio/${file}`, import.meta.url);
+const warnSound = error => console.warn("Nightlamp achievement audio:", error);
+let soundGeneration = 0;
+let soundSetup = false;
+function getBuffer(file) {
+    if (!buffers.has(file)) {
+        const request = fetch(soundUrl(file))
+            .then(response => { if (!response.ok) throw Error('Sound unavailable'); return response.arrayBuffer(); })
+            .then(bytes => context.decodeAudioData(bytes));
+        buffers.set(file, request);
+        request.catch(() => { if (buffers.get(file) === request) buffers.delete(file); });
+    }
+    return buffers.get(file);
+}
+export function setupAchievementSounds(getPrefs) {
+    soundPrefs = getPrefs;
+    if (soundSetup || typeof document === 'undefined') return;
+    soundSetup = true;
+    // Unlock the Web Audio context only in a trusted user gesture. Never play a test sound.
+    const prime = () => {
+        try {
+            const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
+            if (!AudioContext) return;
+            context ||= new AudioContext();
+            if (context.state !== 'running') context.resume().catch(warnSound);
+            for (const file of soundFiles) getBuffer(file).catch(warnSound);
+        } catch (error) { warnSound(error); }
+    };
+    document.addEventListener('pointerup', prime, {capture:true, passive:true});
+    document.addEventListener('keydown', prime, {capture:true});
+    document.addEventListener('click', prime, {capture:true, passive:true});
+    globalThis.addEventListener('pagehide', stopAchievementSound);
+}
+export function stopAchievementSound() {
+    soundGeneration++;
+    if (activeSound) { try { activeSound.stop(); } catch {} activeSound = null; }
+    if (activeMedia) { activeMedia.pause(); activeMedia = null; }
+}
+function soundVolume(generation) {
+    const prefs = soundPrefs();
+    if (generation !== soundGeneration || prefs.achievementSound === false || prefs.animations === false) return 0;
+    return Math.max(0, Math.min(100, Number(prefs.achievementVolume ?? 80) || 0)) / 100;
+}
+async function playMedia(file, generation) {
+    const volume = soundVolume(generation);
+    if (!volume) return;
+    try {
+        const media = new Audio(soundUrl(file).href);
+        media.volume = volume;
+        activeMedia = media;
+        media.onended = () => { if (activeMedia === media) activeMedia = null; };
+        await media.play();
+        if (generation !== soundGeneration) media.pause();
+    } catch (error) {
+        if (generation === soundGeneration) { activeMedia = null; warnSound(error); }
+    }
+}
+async function playAchievementSound(rarity) {
+    stopAchievementSound();
+    const generation = soundGeneration;
+    const file = achievementSoundFile(rarity);
+    if (!soundVolume(generation)) return;
+    // Use Web Audio when primed; otherwise try ordinary media playback.
+    // A browser may permit one path but not the other.
+    if (context?.state === 'running') {
+        try {
+            const buffer = await getBuffer(file);
+            const volume = soundVolume(generation);
+            if (!volume) return;
+            if (context.state === 'running') {
+                const source = context.createBufferSource(), gain = context.createGain();
+                source.buffer = buffer; gain.gain.value = volume;
+                source.connect(gain); gain.connect(context.destination);
+                source.onended = () => { source.disconnect(); gain.disconnect(); if (activeSound === source) activeSound = null; };
+                source.start();
+                activeSound = source;
+                return;
+            }
+        } catch (error) { warnSound(error); }
+    }
+    await playMedia(file, generation);
+}
+
 
 export function toast(message = '') {
     const text = String(message || '').trim();
@@ -55,7 +142,9 @@ function playNext() {
     host.querySelector('.achievement-toast-name').textContent = next.name;
     void host.offsetWidth;
     host.classList.add('achievement-toast');
+    void playAchievementSound(next.rarity);
     setTimeout(() => {
+        stopAchievementSound();
         host.classList.remove('achievement-toast');
         host.replaceChildren();
         setTimeout(playNext, 180);

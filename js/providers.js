@@ -1,3 +1,4 @@
+import { stampStudy } from './refinement.js';
 import { translationStore } from "./translations.js";
 import { SHARED_STUDY, sharedStudyKey, isSharedStudy, migrateStudyRows } from "./study-data.js";
 /**
@@ -113,12 +114,15 @@ export async function listBookmarks(db, translation) {
 /* --------------------------- Verse Styles --------------------------- */
 
 export async function saveVerseStyle(db, style) {
-  await putOne(db, stores().VERSE_STYLES, {
-    ...style,
+  const previous=await getOne(db,stores().VERSE_STYLES,sharedStudyKey(style.book,style.chapter,style.verse));
+  const next={
+    ...stampStudy(previous||{},style),
     key: sharedStudyKey(style.book, style.chapter, style.verse),
     translation: SHARED_STUDY,
     updatedAt: Date.now()
-  });
+  };
+  await putOne(db, stores().VERSE_STYLES,next);
+  return next;
 }
 
 export async function removeVerseStyle(db, translation, book, chapter, verse) {

@@ -1,3 +1,4 @@
+import { markSpeech } from './refinement.js';
 import { COLORS } from "./highlight-colors.js";
 import { renderWordText, bindWordLongPress } from "./word-study.js";
 /**
@@ -66,7 +67,7 @@ export function renderVerses(container, verses, options = {}){
 
     const text = document.createElement("div");
     text.className = "verse-text";
-    renderWordText(text,v.text,st,v.translation);
+    renderWordText(text,v.text,st,v.translation);markSpeech(text,v,v.translation);
     bindWordLongPress(text,index=>container.dispatchEvent(new CustomEvent("word-study-longpress",{detail:{verse:v,index}})));
 
     row.appendChild(num);

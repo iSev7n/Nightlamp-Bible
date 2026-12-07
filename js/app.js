@@ -1,3 +1,6 @@
+import { audio, audioDefaults, setupAudio } from './audio.js';
+import { setupSettingsMenu, showSettingsPage } from './settings-menu.js';
+import { timestampLabel, shareVerse, speakVerse } from './refinement.js';
 import {openStudyLibrary, setupStudyLibrary, renderPassageNotes} from "./study-library.js";
 import { setupCredits } from './source-credits.js';
 import { setupOriginalLanguage, openOriginalStudio } from './original-language.js';
@@ -79,7 +82,7 @@ import {
   getDiveTags,
 } from "./providers.js";
 import { setNetStatus, renderVerses, renderOverlayList } from "./ui.js";
-import { importKJVFromXML, importBibleFromXML } from "./importKJV.js";
+import { importBibleFromXML } from "./importKJV.js";
 
 /* =============================================================================
  * 1) CONFIG / CONSTANTS
@@ -348,6 +351,7 @@ function hlLabel(color) {
  * ============================================================================= */
 
 function setMainTab(name) {
+  if(name!=="reader")audio.stop();
   const r = name === "reader";
   const n = name === "notes";
   const b = name === "bookmarks";
@@ -613,8 +617,8 @@ function populateHighlightFilterUI(){const sel=$('hlFilterSelect');if(!sel)retur
  * 12) SETTINGS + TRANSLATIONS
  * ============================================================================= */
 
-function openSettings() { if ($("settingsModal")) $("settingsModal").hidden = false; }
-function closeSettings() { if ($("settingsModal")) $("settingsModal").hidden = true; }
+function openSettings() { if ($("settingsModal")) { audio.stop(); showSettingsPage(); $("settingsModal").hidden = false; } }
+function closeSettings() { if (audio.session?.preview) audio.stop(); if ($("settingsModal")) $("settingsModal").hidden = true; }
 
 function translationMeta(id) {
   return TRANSLATIONS.find(t => t.id === id) || TRANSLATIONS[0];
@@ -659,25 +663,25 @@ function populateTranslationSelect() {
   });
 }
 
+const speechTranslations = new Set(["KJV", "ESV", "NIV", "AMP", "AMPC", "ASV", "CSB", "ENGRV", "GNT", "KJVA", "NASB", "NLT", "WEB"]);
 async function ensureTranslationImported(translationId) {
-  const meta = translationMeta(translationId);
-
-  if (translationId === "KJV") {
-    await ensureKJVImported();
-    return;
-  }
-
-  const storeName = meta.store();
+  const meta = translationMeta(translationId), storeName = meta.store();
   const count = await countStore(state.db, storeName);
-  if (count > 0) return;
-
-  dialog?.show({ title: "Importing", message: `Importing ${meta.id}...` });
+  const annotated = speechTranslations.has(meta.id);
+  const speechRevision = ["NIV", "ESV", "NLT", "NASB", "CSB"].includes(meta.id) ? 2 : 1;
+  const migrationKey = `speechXmlV${speechRevision}:${meta.id}`;
+  if (count > 0 && (!annotated || await loadSetting(state.db,migrationKey))) return;
+  dialog?.show({ title: "Importing", message: `Updating ${meta.id} Scripture...` });
   try {
-    await importBibleFromXML(meta.xml, storeName, (n) => {
+    await importBibleFromXML(meta.xml + (annotated ? `?speech=${speechRevision}` : ""), storeName, n => {
       toast(`Importing ${meta.id}… ${n.toLocaleString()} verses`);
     });
+    if (annotated) await saveSetting(state.db,migrationKey,true);
+  } catch(error) {
+    if (!count) throw error;
+    console.warn("Scripture annotation refresh deferred",error);
+    toast("Existing Bible retained. Reconnect to update red letters.");
   } finally { dialog?.hide(); }
-  toast(`${meta.id} imported.`);
 }
 
 function setTranslationHint() {
@@ -692,6 +696,7 @@ function setTranslationHint() {
 }
 
 async function setTranslation(t) {
+  audio.stop();
   await ensureTranslationImported(t);
   state.translation = t;
   await saveSetting(state.db, "translation", t);
@@ -714,6 +719,7 @@ async function setTranslation(t) {
 }
 
 function setupSettings() {
+  setupSettingsMenu();
   on("settingsBtn", "click", () => {
     populateHighlightLabelsUI();
     journey?.settings();
@@ -773,24 +779,6 @@ function setupSettings() {
 /* =============================================================================
  * 13) IMPORTS (KJV + other translations)
  * ============================================================================= */
-
-async function ensureKJVImported() {
-  const count = await countStore(state.db, stores().KJV_VERSES);
-  if (count > 0) {
-    if ($("dbStatus")) $("dbStatus").textContent = `KJV imported (${count.toLocaleString()} verses)`;
-    return;
-  }
-
-  if ($("dbStatus")) $("dbStatus").textContent = "Importing KJV…";
-  const result = await importKJVFromXML("./data/EnglishKJBible.xml", (n) => {
-    if ($("dbStatus")) $("dbStatus").textContent = `Importing… ${n.toLocaleString()} verses`;
-  });
-
-  if ($("dbStatus")) {
-    $("dbStatus").textContent =
-      `KJV imported (${result.books} books, ${result.verses.toLocaleString()} verses)`;
-  }
-}
 
 /* =============================================================================
  * 14) BOOK/CHAPTER/VERSEx SELECTS
@@ -865,7 +853,8 @@ function storeForSearch(translationId) {
   return translationStore(translationId) || stores().KJV_VERSES;
 }
 
-async function openChapter(book, chapter) {
+async function openChapter(book, chapter, keepAudio=false) {
+  if(!keepAudio)audio.stop();
   journey?.resetReader();
   state.book = book;
   state.chapter = chapter;
@@ -933,7 +922,16 @@ async function openChapter(book, chapter) {
   syncToolbarActiveStates();
 }
 
+function startReaderAudio(v){
+ const p=journey?.audioPrefs()||audioDefaults;
+ audio.start([v,...(p.audioChapter?state.verses.filter(x=>x.verse>v.verse):[])],state.translation,{reader:true,onVerse:row=>{
+  const prefs=journey?.audioPrefs()||audioDefaults;const key=`${row.book}|${row.chapter}|${row.verse}`;
+  if(prefs.follow){state.selected=state.verses.find(x=>x.verse===row.verse)||row;state.selectedKey=key;updateSelectionChip();syncToolbarActiveStates();document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===key));}
+  if(prefs.autoScroll){[...document.querySelectorAll('#verses [data-key]')].find(el=>el.dataset.key===key)?.scrollIntoView({block:'center',behavior:'auto'});}
+ },nextChapter:p.audioChapter?async valid=>{const b=state.book,c=state.chapter;if(c>=maxChaptersForBook(b)||!valid())return;await openChapter(b,c+1,true);if(valid()&&state.verses.length&&state.verses[0].chapter===c+1)startReaderAudio(state.verses[0]);}:null});
+}
 function selectVerse(v) {
+  if(audio.session?.reader&&audio.session.status!=='complete'){const current=audio.session.rows[audio.session.index];if(current.verse!==v.verse){state.selected=v;state.selectedKey=`${v.book}|${v.chapter}|${v.verse}`;updateSelectionChip();syncToolbarActiveStates();document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===state.selectedKey));startReaderAudio(v);return;}}
   const key = `${v.book}|${v.chapter}|${v.verse}`;
 
   if (state.selectedKey && key === state.selectedKey) {
@@ -1287,6 +1285,7 @@ function openNoteModalForSelected() {
 
   if ($("noteRef")) $("noteRef").textContent = `${state.translation} · ${v.book} ${v.chapter}:${v.verse}`;
   if ($("notePreview")) $("notePreview").textContent = v.text;
+  $("noteTimestamp").textContent=st.note?.trim()?timestampLabel(st,"note"):"";
 
   if ($("noteFavoriteToggle")) $("noteFavoriteToggle").checked = !!st.noteFavorite;
   if ($("noteTypeSelect")) { populateNoteTypeChoices(); $("noteTypeSelect").value = noteTypeId(st.noteType); }
@@ -1369,9 +1368,7 @@ async function upsertSelectedStyle(patch) {
       noteFavorite: false
     };
 
-  const next = { ...current, ...patch, updatedAt: Date.now() };
-
-  await saveVerseStyle(state.db, next);
+  const next = await saveVerseStyle(state.db, { ...current, ...patch, updatedAt: Date.now() });
   journey?.study();
 
   // Update cache maps
@@ -1405,6 +1402,8 @@ async function upsertSelectedStyle(patch) {
  * ============================================================================= */
 
 function setupVerseToolbar() {
+  on('verseShareBtn','click',()=>{if(ensureSelected())shareVerse(state.selected,state.translation,toast);});
+  on('verseListenBtn','click',()=>{const s=audio.session;if(s?.reader&&s.status!=='complete'&&(!state.selected||s.rows[s.index].verse===state.selected.verse)){audio.toggle();return;}if(ensureSelected())startReaderAudio(state.selected);});
   on("boldBtn", "click", async () => {
     if (!ensureSelected()) return;
     await upsertSelectedStyle({ bold: !state.selected.style?.bold });
@@ -1474,6 +1473,7 @@ async function refreshNotesListInto(targetEl) {
     const s = document.createElement("div");
     s.className = "list-sub";
     s.textContent = (n.note || "").trim();
+    const stamp=document.createElement("small");stamp.className="nl-study-stamp";stamp.textContent=timestampLabel(n,"note");
 
     const actions = document.createElement("div");
     actions.className = "list-actions";
@@ -1494,6 +1494,7 @@ async function refreshNotesListInto(targetEl) {
     actions.appendChild(btn);
     card.appendChild(t);
     card.appendChild(s);
+    card.appendChild(stamp);
     card.appendChild(actions);
     targetEl.appendChild(card);
   }
@@ -1596,7 +1597,7 @@ async function renderVerseBookmarksOnlyInto(targetEl) {
 
     const sub = document.createElement("div");
     sub.className = "list-sub";
-    sub.textContent = `Saved verse`;
+    sub.textContent = timestampLabel(s,"saved");
 
     const actions = document.createElement("div");
     actions.className = "list-actions";
@@ -1663,7 +1664,7 @@ async function renderHighlightsOnlyInto(targetEl) {
       await openChapter(s.book, s.chapter);
 
       const vv = state.verses.find((x) => x.verse === s.verse);
-      if (vv) selectVerse(vv);
+      if (vv) {selectVerse(vv); requestAnimationFrame(()=>$ ("verses").querySelector(`[data-key="${s.book}|${s.chapter}|${s.verse}"]`)?.scrollIntoView({block:"center"}));}
     });
 
     actions.appendChild(btn);
@@ -1776,6 +1777,7 @@ async function init() {
   setPane("explorer");
 
   setupOverlayClose();
+  setupAudio({getPrefs:()=>journey?.audioPrefs()||audioDefaults,setPrefs:p=>journey?.setAudioPrefs(p),getTranslation:()=>state.translation,notice:toast});
   setupSettings();
   setupOriginalLanguage();
   setupStudyLibrary();

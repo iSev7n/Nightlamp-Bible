@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {stampStudy,timestampLabel,shuffled,countRead,speechRange,shareText} from '../js/refinement.js';
+let a=stampStudy({}, {note:'first',bookmarked:true},100);
+assert.equal(a.noteCreatedAt,100);assert.equal(a.savedCreatedAt,100);
+let b=stampStudy(a,{...a,note:'changed',color:'gold'},200);
+assert.equal(b.noteCreatedAt,100);assert.equal(b.noteUpdatedAt,200);assert.equal(b.savedUpdatedAt,100);
+let c=stampStudy(b,{...b,color:'mint'},300);assert.equal(c.noteUpdatedAt,200);
+assert.equal(stampStudy({note:'old'},{note:'old'},300).noteCreatedAt,null);
+assert.match(timestampLabel({},'note'),/Unknown/);
+assert.equal(stampStudy(b,{...b,bookmarked:false},400).savedCreatedAt,null);
+assert.equal(countRead(['a','a','b'],{a:true}),1);
+assert.deepEqual(shuffled(['a','b','c'],{a:true},()=>0).at(-1),'a');
+const v={book:'Matthew',chapter:14,verse:29,text:'And he said, Come. And Peter walked.',speech:[[13,18]]};assert.deepEqual(speechRange(v,'KJV'),[13,18]);assert.equal(speechRange({...v,speech:[]},'NIV'),null);assert.match(shareText(v,'KJV'),/Matthew 14:29/);
+console.log('PASS: independent timestamps, legacy unknown dates, unique counts, discovery ordering, conservative speech boundaries, share formatting.');

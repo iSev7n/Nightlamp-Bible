@@ -130,6 +130,29 @@ function normalizeWhitespace(s) {
     .trim();
 }
 
+// Map XML speech markup to offsets in the same normalized text used by study data.
+export function extractVerseSpeech(verseNode) {
+  let raw = ""; const ranges = [];
+  function walk(node) {
+    if (node.nodeType === 3 || node.nodeType === 4) { raw += node.nodeValue; return; }
+    const start = raw.length;
+    for (const child of node.childNodes) walk(child);
+    if (node.nodeType === 1 && node.localName === "wj") ranges.push([start, raw.length]);
+  }
+  walk(verseNode);
+  const text = normalizeWhitespace(raw);
+  function offset(i) {
+    const prefix = raw.slice(0,i), n = normalizeWhitespace(prefix).length;
+    return n + (n && /\s$/.test(prefix) && /\S/.test(raw.slice(i)) ? 1 : 0);
+  }
+  const speech = ranges.map(([a,b]) => {
+    while(a<b && /\s/.test(raw[a])) a++;
+    while(b>a && /\s/.test(raw[b-1])) b--;
+    return [offset(a),offset(b)];
+  }).filter(([a,b])=>a<b && b<=text.length);
+  return {text,speech};
+}
+
 /**
  * Generic importer for KJV-shaped XML files.
  * Writes into the provided IndexedDB store.
@@ -166,7 +189,7 @@ export async function importBibleFromXML(xmlUrl, storeName, onProgress) {
       const verseNodes = Array.from(chapterNode.querySelectorAll(compact ? ":scope > v" : ":scope > verse"));
       for (const verseNode of verseNodes) {
         const verseNum = Number(verseNode.getAttribute(compact ? "n" : "number"));
-        const text = normalizeWhitespace(verseNode.textContent || "");
+        const {text,speech} = extractVerseSpeech(verseNode);
         if (!verseNum || !text) continue;
 
         rows.push({
@@ -174,7 +197,8 @@ export async function importBibleFromXML(xmlUrl, storeName, onProgress) {
           book: bookName,
           chapter: chapNum,
           verse: verseNum,
-          text
+          text,
+          ...(speech.length ? {speech} : {})
         });
 
         count++;
@@ -187,6 +211,8 @@ export async function importBibleFromXML(xmlUrl, storeName, onProgress) {
     throw new Error("Importer found 0 verses. XML structure may differ from expected.");
   }
 
+  if (xmlUrl.includes("speech=2") && xml.documentElement.getAttribute("speechRevision") !== "2") throw new Error("Updated speech XML unavailable; retry after updating cache.");
+  if (/[?&]speech=[12](?:&|$)/.test(xmlUrl) && !rows.some(r=>r.speech?.length)) throw new Error("Annotated XML unavailable; retry after updating cache.");
   const db = await openDb();
   try {
     await putMany(db, storeName, rows);

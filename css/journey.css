@@ -621,47 +621,6 @@ body.sidebar-drawer-open::before{display:none!important}
     min-height: 44px;
 }
 
-:root[data-nl-theme] #nl-page .nl-actions .nl-icon-action {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 44px;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: 0 !important;
-    border-color: transparent !important;
-    max-width: none;
-    max-height: none;
-    border-radius: 50% !important;
-    color: #fff !important;
-    background: rgba(255, 255, 255, .12) !important;
-    box-shadow: none !important;
-    transition: transform .15s ease, background .2s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-:root[data-nl-theme="light"] #nl-page .nl-actions .nl-icon-action,
-:root[data-nl-theme="sepia"] #nl-page .nl-actions .nl-icon-action {
-    color: #161616 !important;
-    background: rgba(0, 0, 0, .08) !important;
-}
-
-#nl-page .nl-actions .nl-icon-action svg {
-    display: block;
-    width: 23px !important;
-    height: 23px !important;
-    min-width: 23px;
-    min-height: 23px;
-    stroke: currentColor;
-    flex: none;
-    pointer-events: none;
-}
-
 :root[data-nl-theme] #nl-page .nl-actions .nl-icon-action[data-action="bookmark"][aria-pressed="true"] {
     color: #ff416c !important;
 }
@@ -692,42 +651,6 @@ body.sidebar-drawer-open::before{display:none!important}
 }
 
 /* v2.2.3 — compact Reader icons matching Salvation Scroll */
-
-:root[data-nl-theme] #panelReader .chapnav .reader-icon-action {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 30px;
-    width: 30px !important;
-    min-width: 30px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 !important;
-    margin: 0;
-    border: 0 !important;
-    border-radius: 50% !important;
-    color: #fff !important;
-    background: rgba(255,255,255,.12) !important;
-    box-shadow: none !important;
-    transition: transform .15s ease, background .2s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-:root[data-nl-theme="light"] #panelReader .chapnav .reader-icon-action,
-:root[data-nl-theme="sepia"] #panelReader .chapnav .reader-icon-action {
-    color: #161616 !important;
-    background: rgba(0,0,0,.08) !important;
-}
-
-#panelReader .chapnav .reader-icon-action svg {
-    display: block;
-    width: 16px;
-    height: 16px;
-    flex: none;
-    stroke: currentColor;
-    pointer-events: none;
-}
 
 #panelReader .chapnav .nav-right { gap: 6px; justify-content: center; }
 
@@ -1071,3 +994,47 @@ body.sidebar-drawer-open::before{display:none!important}
 .sl-inline .sl-content { flex:1; min-height:0; overflow-y:auto; align-content:start; }
 .sl-inline .sl-article { background:var(--nl-panel); }
 .sl-inline .sl-ref input,.sl-inline .sl-ref select { min-width:0; }
+/* 2.6.3: preserve circular controls, allow wrapping on narrow screens. */
+:root[data-nl-theme] #nl-page .nl-scroll .nl-actions{flex-wrap:wrap;gap:5px}
+:root[data-nl-theme] #panelReader .chapnav .nav-right{flex-wrap:wrap;gap:5px}
+.nl-study-stamp{display:block;font-size:.75rem;opacity:.75;margin:.4rem 0;overflow-wrap:anywhere}
+.nl-dev-steps button{font:inherit;font-size:12px;border:1px solid var(--nl-border);border-radius:20px;padding:8px 10px;color:var(--nl-muted);background:transparent;cursor:pointer}
+.nl-dev-steps button.active{background:var(--nl-gold);color:#211b2e;font-weight:700}
+.nl-dev-steps button.done{color:var(--nl-gold)}
+.nl-dev-steps button:disabled{opacity:.5;cursor:default}
+.nl-red-letters .nl-jesus-word{color:#ff9696}
+:root[data-nl-theme="light"].nl-red-letters .nl-jesus-word,:root[data-nl-theme="sepia"].nl-red-letters .nl-jesus-word{color:#a51d25}
+/* Red speech inside a personal word highlight uses a darker red for contrast. */
+.nl-red-letters [class*="ws-color-"] .nl-jesus-word{color:#851820}
+/* 2.6.6 Settings and Audio Bible */
+#settingsModal [hidden],#nl-audio-player[hidden]{display:none!important}
+#nl-settings-menu{display:grid;gap:9px}
+.nl-settings-link{display:flex;align-items:center;gap:13px;text-align:left;padding:15px 13px;background:var(--nl-panel);color:var(--nl-text);border:1px solid var(--nl-border);border-radius:13px;width:100%;cursor:pointer;font:inherit}
+.nl-settings-link:hover,.nl-settings-link:focus-visible{border-color:var(--nl-gold)}
+.nl-settings-link svg{color:var(--nl-gold);flex:none}.nl-settings-link span:nth-child(2){flex:1;min-width:0}.nl-settings-link strong,.nl-settings-link small{display:block}.nl-settings-link small{color:var(--nl-muted);font-size:12px;margin-top:4px}.nl-settings-link span:last-child{font-size:25px;color:var(--nl-muted)}
+#settingsModal .overlay-title{font-size:17px;flex:1;margin-left:8px}#nl-audio-settings .nl-card{padding:14px;margin:0 0 12px}#nl-audio-settings output{float:right;color:var(--nl-gold)}#nl-audio-settings input[type=range]{width:100%;accent-color:var(--nl-gold)}
+#nl-audio-player{position:fixed;z-index:24;bottom:calc(72px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));box-sizing:border-box;padding:10px 14px;background:var(--nl-panel);color:var(--nl-text);border:1px solid var(--nl-border);border-radius:17px;box-shadow:0 6px 24px #0005;display:grid;gap:7px;font:14px system-ui}
+.nl-audio-top{display:flex;align-items:center;gap:10px}.nl-audio-top>svg{color:var(--nl-gold)}.nl-audio-top>div{flex:1;min-width:0}.nl-audio-top small{display:block;color:var(--nl-muted);font-size:11px;margin-top:2px}.nl-audio-actions{display:flex;align-items:center;justify-content:center;gap:18px}.nl-audio-control{border:1px solid var(--nl-border);border-radius:50%;width:36px;height:36px;background:transparent;color:var(--nl-text);display:grid;place-items:center;cursor:pointer;padding:0}.nl-audio-control:disabled{opacity:.35;cursor:default}.nl-audio-control[data-audio=toggle]{width:43px;height:43px;background:var(--nl-gold);color:var(--nl-bg);border:0}.nl-audio-control:focus-visible{outline:2px solid var(--nl-gold);outline-offset:2px}#nl-audio-player progress{width:100%;height:5px;accent-color:var(--nl-gold)}#nl-audio-player.compact progress,#nl-audio-player.compact [data-audio=prev],#nl-audio-player.compact [data-audio=next]{display:none}.nl-audio-open #verses,.nl-audio-open #nl-page{padding-bottom:150px;scroll-padding-bottom:150px}.verse.narrating{outline:2px solid var(--nl-gold);outline-offset:-2px}
+
+/* 2.6.8: shared Scripture action geometry, independent of theme. */
+:root[data-nl-theme] :is(#nl-page,#panelReader) .scripture-action {
+    box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+    flex:0 0 32px;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+    max-width:32px;max-height:32px;padding:0!important;margin:0!important;border:0!important;
+    border-radius:50%!important;color:#fff!important;background:rgba(255,255,255,.12)!important;
+    box-shadow:none!important;transition:transform .15s ease,background .2s ease;-webkit-tap-highlight-color:transparent;
+}
+:root:is([data-nl-theme="light"],[data-nl-theme="sepia"]) :is(#nl-page,#panelReader) .scripture-action {color:#161616!important;background:rgba(0,0,0,.08)!important}
+:is(#nl-page,#panelReader) .scripture-action svg {display:block;width:16px!important;height:16px!important;min-width:16px;min-height:16px;flex:none;stroke:currentColor;pointer-events:none}
+:is(#nl-page,#panelReader) .scripture-action:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+:is(#nl-page,#panelReader) .scripture-action:active {transform:scale(.88)}
+:root[data-nl-theme] #nl-page .nl-scroll .nl-actions {gap:8px;min-height:40px}
+:root[data-nl-theme] #panelReader .chapnav .nav-right {gap:6px}
+#nl-page .nl-daily-actions {justify-content:flex-start;gap:8px}
+#nl-page .nl-daily-actions [data-action="daily-context"] {margin-right:auto}
+.nl-audio-balance {width:36px;flex:0 0 36px;pointer-events:none}
+.nl-audio-actions {gap:clamp(6px,4vw,18px)}
+@media(prefers-reduced-motion:reduce){.scripture-action{transition:none!important}}
+
+:root[data-nl-theme] #nl-page .nl-actions .scripture-action[data-action="bookmark"][aria-pressed="true"] {color:#ff416c!important}
+:root[data-nl-theme] #nl-page .nl-actions .scripture-action[data-action="highlight"][aria-pressed="true"] {color:var(--highlight-icon-color,#e6b94d)!important}

@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const CACHE_NAME = "nightlamp-2.6.2"; // bump this when you deploy changes
+const CACHE_NAME = "nightlamp-2.6.9"; // bump this when you deploy changes
 
 const PRECACHE = [
   "./",
@@ -12,6 +12,9 @@ const PRECACHE = [
   "./css/theme.css",
   "./css/journey.css",
   "./js/journey.js",
+  "./js/refinement.js",
+  "./js/audio.js",
+  "./js/settings-menu.js",
   "./js/notifications.js",
   "./data/canon.json",
   "./data/plans.json",
@@ -31,6 +34,8 @@ const PRECACHE = [
   "./js/importKJV.js",
 
   "./assets/hero.webp",
+  "./assets/audio/unlock.mp3",
+  "./assets/audio/unlock2.mp3",
   ...Array.from({length:40},(_,i)=>`./assets/plans/p${i+1}.webp`),
   "./assets/icon-192.png",
   "./assets/icon-512.png",
@@ -42,6 +47,20 @@ const PRECACHE = [
   "./data/EnglishAmplifiedClassicBible.xml",
   "./data/SpanishNVIBible.xml",
 
+  // Versioned XML URLs used by the annotation migration.
+  "./data/EnglishKJBible.xml?speech=1",
+  "./data/EnglishESVBible.xml?speech=2",
+  "./data/EnglishNIVBible.xml?speech=2",
+  "./data/EnglishAmplifiedBible.xml?speech=1",
+  "./data/EnglishAmplifiedClassicBible.xml?speech=1",
+  "./data/en_asv.xml?speech=1",
+  "./data/en_csb.xml?speech=2",
+  "./data/en_engrv.xml?speech=1",
+  "./data/en_gnt.xml?speech=1",
+  "./data/en_kjva.xml?speech=1",
+  "./data/en_nasb.xml?speech=2",
+  "./data/en_nlt.xml?speech=2",
+  "./data/en_web.xml?speech=1",
   "./data/dive_crossrefs.json",
   "./data/dive_explain.json",
   "./data/dive_tags.json",

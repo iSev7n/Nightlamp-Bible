@@ -332,3 +332,58 @@ Optional Tyndale study notes, book introductions, profiles, themes and Bible dic
 - Replaces Timeline navigation with a full-page Study Library. Timeline data and functions remain dormant.
 - Shared embedded/modal library, persistent active category border, equal-width tabs and compact Dictionary label.
 - Scripture preview refreshes with the selected reference in the embedded library. Existing modal shortcuts remain available.
+
+### v2.6.3 — Refinement & Accessibility (test build)
+
+- Scroll remembers its last non-plan mode and independent positions; Discover retains its shuffled order. Non-plan counters show unique completed verses, not queue position. Older per-mode counts cannot be reconstructed; the existing overall Bible reading history is preserved.
+- Custom Book offers **Choose another book…** without switching modes.
+- Daily plan back control is on the left. Read is available from reflection; completed days remain completed during review.
+- Notes and Saved display independent added/updated dates. Historical dates that were never recorded are shown as unknown.
+- Highlights open and scroll to their verse.
+- Share and Read Aloud controls on Daily Verse, Reader and Scroll. Share uses the device share sheet when supported, otherwise clipboard. Speech uses browser/device voices; optional chapter continuation in Reader. Background playback and offline voices depend on the device.
+- Optional red-letter display for selected KJV passages only. Bundled XML lacks speaker annotations; other passages/translations are unchanged. This is not a complete red-letter Bible.
+- Existing navigation, study datasets and database schema retained. No Canvas, Memory Studio, Connections or Compare features in this release.
+
+Validation: JavaScript syntax checks and six automated test suites passed. Browser smoke testing was blocked by the execution environment; test the UI, native sharing, speech and service worker update on your own device before deployment. Export a backup before updating. Do not clear IndexedDB or site data.
+
+### v2.6.4 — Embedded red-letter Scripture
+
+Speech markup is embedded in existing XML using `<wj>`; the importer stores normalized speech offsets with Scripture records. Existing cached annotated translations refresh on selection, without clearing study stores. KJV: 2,029 annotated verses; KJVA: 2,029. Other English translations have limited exact-word matches; no foreign-language coverage yet. Source markup is CC0; see `tools/red-letter-source.txt` and `tools/red-letter-coverage.json`. Source speaker accuracy has not been independently audited.
+
+### v2.6.5 — Phase 1 red-letter expansion
+
+KJV-derived speech projections embedded in the existing NIV, ESV, NLT, NASB and CSB XML files using whole-verse and quotation-boundary rules. No Scripture wording changed. These are provisional projections, not publisher-certified red-letter editions. Unresolved and absent references are listed in `tools/red-letter-phase1-report.json`. Updated translations refresh via speech XML revision 2; other translations retain revision 1. No personal study stores are cleared.
+
+- NIV: 1,820 annotated verses; 209 unresolved, 0 absent references.
+- ESV: 1,882 annotated verses; 147 unresolved, 0 absent references.
+- NLT: 1,791 annotated verses; 230 unresolved, 8 absent references.
+- NASB: 1,876 annotated verses; 147 unresolved, 6 absent references.
+- CSB: 1,841 annotated verses; 180 unresolved, 8 absent references.
+
+### v2.6.6 — Audio & Narration
+
+- Category-based Settings navigation preserves existing settings; dedicated Audio & Narration submenu.
+- Shared speech controller with play/pause, stop, skip, current verse, chapter progress and temporary follow-along selection.
+- Pause cancels the current utterance; resume restarts that verse to avoid unreliable mobile pause support.
+- Device voice selection, preview, speed, pitch, volume, language matching and local voice preference. Preferences are saved with Journey settings.
+- Optional continuation to the next chapter within the same book. Stops when leaving the reader, changing translation or opening Settings.
+- Compact playback controls remain available when full player is disabled. Speed changes apply to the next utterance.
+- Voice availability and offline support depend on browser and device. No audio models or paid APIs included.
+- Automated speech controller tests use a simulated speech engine; actual audio and mobile layout require device testing.
+
+### v2.6.7 — Scroll and Plan narration synchronization
+
+- Keep the audio player synchronized with the visible verse when swiping in Salvation Scroll or daily plans. Playing sessions continue, paused or completed sessions become ready to play the new verse. Stop on queue changes and missing verses.
+
+### v2.6.9 — Achievement audio fallback
+
+- Fall back to HTML audio when Web Audio is unavailable, suspended or fails.
+- Log playback errors instead of silently skipping audio.
+- Preserve achievement queue, rarity mapping and volume preferences. Browser autoplay policies still apply.
+
+### v2.6.8 — UI consistency and achievement sounds
+- Shared 32 px circular Scripture actions with 16 px SVG icons in Reader, Verse of the Day, Salvation Scroll and plan reading.
+- Removed the redundant audio Stop button; Close still stops narration. Playback controls remain centered.
+- Local achievement sounds: Common–Epic use `unlock.mp3`; Legendary, Mythic and Eternal use `unlock2.mp3`.
+- Achievement sound toggle and independent volume under Daily Goals & Notifications. Sounds follow the existing notification queue and are cached offline; browser audio permissions may require interaction first.
+- No Scripture XML or database schema changes. Sound assets were supplied by the project owner; confirm redistribution rights before publishing publicly.

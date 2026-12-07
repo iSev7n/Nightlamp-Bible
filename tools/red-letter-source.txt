@@ -1,0 +1,6 @@
+Source markup: https://github.com/nolanbaxter/kjv-bible
+Archive commit d5beece3500834c8cf8bf54769334edb924defb8; CC0 1.0 (no attribution required).
+KJV text unchanged. Other English editions receive annotations only where full verse words match.
+14 KJV edition differences reviewed against source spans; four mixed verses matched by explicit speech start.
+
+Phase 1: KJV-derived reference projection onto existing NIV, ESV, NLT, NASB and CSB text. No external translation text imported. Whole-verse and quotation-boundary heuristics; not independently audited. See expand-red-letters.py and red-letter-phase1-report.json. Existing translation rights remain applicable.

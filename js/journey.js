@@ -1,7 +1,10 @@
+import { refreshSettingsMenu } from './settings-menu.js';
+import { audio, audioDefaults } from './audio.js';
+import { shuffled, countRead, shareVerse, speakVerse, extraIcons, markSpeech } from './refinement.js';
 import { icon } from './design-system.js';
 import { COLORS, ICON_COLORS, chooseHighlight, paletteFavorites } from "./highlight-colors.js";
 import { editWords, wordStudyPatch, renderWordText, highlightColorsFor, WORD_COLORS, bindWordLongPress, wordActions, wordMarks, applyWordPatch } from "./word-study.js";
-import { toast as notice, achievementToast } from './notifications.js';
+import { toast as notice, achievementToast, setupAchievementSounds, stopAchievementSound } from './notifications.js';
 import { getChapterOffline, loadSetting, saveSetting, verseStyleKey, saveVerseStyle, listAllStyles, restoreStudyRows } from './providers.js';
 import { getAll, getOne, putMany, stores } from './db.js';
 const $ = id => document.getElementById(id), key = v => `${v.book}|${v.chapter}|${v.verse}`;
@@ -104,6 +107,8 @@ const devotionalTopics = {
     "p40": ["understand the story of Scripture", "respond faithfully to today’s passage"]
 };
 const defaults = {
+    redLetters:false,
+    ...audioDefaults,
     size: 28,
     bibleSize: 18,
     font: 'Georgia',
@@ -116,6 +121,8 @@ const defaults = {
     numbers: true,
     hide: false,
     animations: true,
+    achievementSound: true,
+    achievementVolume: 80,
     goal: 10
 };
 const blank = () => ({
@@ -135,14 +142,14 @@ const blank = () => ({
 });
 const tier = (i, n) => ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Eternal'][Math.min(6, Math.floor(i * 7 / n))];
 // Scroll action icons: SVGs inherit the button's currentColor.
-const actionIcons = {
+const actionIcons = { ...extraIcons, "daily-share":extraIcons.share,"daily-listen":extraIcons.listen,
     bookmark: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>',
     highlight: '<path d="m9 15 9-9 3 3-9 9H9zM9 15l-5 5h5M3 22h18"/>',
     note: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     context: '<path d="M12 7c-3-3-7-3-10-2v14c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 2Zm0 0v14"/>'
 };
-const actionLabels = {
+const actionLabels = { "daily-copy":"Copy verse", "daily-share":"Share verse", "daily-listen":"Read aloud / stop", share: "Share verse", listen: "Read aloud / stop",
     bookmark: 'Save verse',
     highlight: 'Highlight verse',
     note: 'Write note',
@@ -152,12 +159,12 @@ const actionLabels = {
 function scrollActionButton(action) {
     const label = actionLabels[action];
     const toggle = action === 'bookmark' || action === 'highlight';
-    return `<button type="button" class="nl-button nl-icon-action" data-action="${action}" title="${label}" aria-label="${label}" ${toggle ? 'aria-pressed="false"' : ''}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${actionIcons[action]}</svg></button>`;
+    return `<button type="button" class="nl-button nl-icon-action scripture-action" data-action="${action}" title="${label}" aria-label="${label}" ${toggle ? 'aria-pressed="false"' : ''}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${actionIcons[action === 'daily-copy' ? 'copy' : action]}</svg></button>`;
 }
 function updateActionIcons(style, translation, verse) {
     const scripture = document.querySelector('#nl-page #nl-stage .nl-scripture');
     if (scripture) {
-        if (verse) renderWordText(scripture.querySelector('.nl-word-text'),verse.text,style,translation);
+        if (verse) {const el=scripture.querySelector('.nl-word-text');renderWordText(el,verse.text,style,translation);markSpeech(el,verse,translation);}
         scripture.classList.toggle('nl-shared-bold', Boolean(style?.bold));
         scripture.classList.toggle('nl-shared-underline', Boolean(style?.underline));
         for (const color of WORD_COLORS) scripture.classList.toggle('nl-whole-'+color, style?.color===color);
@@ -199,6 +206,7 @@ export async function initJourney(ctx) {
     let old = await loadSetting(db, 'journey-v2'), s = { ...blank(), ...old, prefs: { ...defaults, ...old?.prefs } }, page = 'home', mode = 'sequential', queue = refs, pos = Math.min(s.position, refs.length - 1), planId = null, planDay = 0, current = null, token = 0, lastInput = Date.now(), lastSave = 0, study = {}, filter = 'All', book = books[0], testament = 'old', planFilter = 'All', planQuery = '', achievementQuery = '', rarityFilter = 'All', earnedFilter = 'Unlocked', busy = false, journeyView = 'overview', persist = Promise.resolve();
     s.prefs.size = Math.min(32, Math.max(16, Number(s.prefs.size) || 28));
     s.prefs.bibleSize = Math.min(26, Math.max(12, Number(s.prefs.bibleSize) || 18));
+    s.scrollModes ??= {}; let customBook = s.customBook || books[0];
     let planTab = 'discover', activityPeriod = 7;
     const root = $('nl-page'), nav = $('nl-nav');
     let idleTimer;
@@ -298,6 +306,7 @@ export async function initJourney(ctx) {
     groups.forEach(([n, a, b], i) => add(`group-${i}`, n, 'Collections', b - a, x => books.slice(a, b).filter(v => x.completeBooks.includes(v)).length, 'Legendary', i === 12 ? 'Complete all 66 books of the Bible' : i === 10 ? 'Complete all 39 Old Testament books' : i === 11 ? 'Complete all 27 New Testament books' : `Complete all ${b - a} books in ${n}`));
     const special = [['New Mercies', () => s.special.early ? 1 : 0, 1, 'Complete goal before 6 AM'], ['Midnight Oil', () => s.special.midnight ? 1 : 0, 1, 'Complete goal between midnight and 3 AM'], ['Different Perspectives', () => Math.max(0, ...Object.values(s.translations).map(v => Object.keys(v).length)), 3, 'Read one verse in three translations'], ['The Translator', () => Object.values(s.translations).some(v => Object.keys(v).length >= 6) ? 1 : 0, 1, 'Read one verse in six translations'], ['Longest Chapter', x => x.chapter['Psalms|119'], canon.Psalms['119'].length, 'Complete Psalm 119'], ['Shortest Chapter', x => x.chapter['Psalms|117'], canon.Psalms['117'].length, 'Complete Psalm 117'], ['Welcome Back', () => s.special.back ? 1 : 0, 1, 'Read after seven inactive days'], ['A Fresh Start', () => s.special.restart ? 1 : 0, 1, 'Reach seven days after a broken streak'], ['A Season of Wisdom', () => s.special.wisdom ? 1 : 0, 1, 'Finish Wisdom for Everyday Life within 31 days'], ['Story of Redemption', x => ['Genesis', 'John', 'Revelation'].filter(b => x.completeBooks.includes(b)).length, 3, 'Complete Genesis, John and Revelation'], ['Second Journey', () => s.rounds, 2, 'Finish two Bible journeys'], ['Five Journeys', () => s.rounds, 5, 'Finish five Bible journeys'], ['First Weekend', () => Object.keys(s.days).some(d => s.days[d].done && new Date(d + 'T12:00:00').getDay() === 6 && s.days[shift(d, 1)]?.done) ? 1 : 0, 1, 'Complete goals on Saturday and Sunday'], ['A Full Week', () => Object.values(s.days).filter(d => d.done).length, 7, 'Complete seven daily goals'], ['A Month of Goals', () => Object.values(s.days).filter(d => d.done).length, 30, 'Complete 30 daily goals'], ['A Year of Goals', () => Object.values(s.days).filter(d => d.done).length, 365, 'Complete 365 daily goals'], ['Short Books', x => ['Obadiah', 'Philemon', '2 John', '3 John', 'Jude'].filter(b => x.completeBooks.includes(b)).length, 5, 'Complete all five single-chapter books'], ['Verse Explorer', () => Object.keys(s.translations).length, 100, 'Read 100 distinct verses in Scroll or Bible'], ['A Long Session', () => Math.max(0, ...Object.values(s.days).map(d => Math.floor(d.seconds / 60))), 60, 'Read for 60 active minutes in one day'], ['Full Circle', () => s.rounds, 1, 'Finish your first Bible journey']];
     special.forEach(([n, f, t, d], i) => add(`special-${i}`, n, 'Special', t, f, 'Epic', d));
+    setupAchievementSounds(() => s.prefs);
     if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
         window.testAchievement = (rarity = 'Common') => {
             const example = A.find(a => a.name === rarity) || A.find(a => a.rarity === rarity);
@@ -359,7 +368,7 @@ export async function initJourney(ctx) {
     }
     function planProgress(p, i) {
         let st = s.plans[p.id], d = p.days[i];
-        return { n: d.filter(r => st?.read?.[`${i}|${r}`]).length, total: d.length };
+        return { n: st?.done?.includes(i)?d.length:d.filter(r => st?.read?.[`${i}|${r}`]).length, total: d.length };
     }
     function nextDay(p) {
         return p.days.findIndex((_, i) => !s.plans[p.id]?.done?.includes(i));
@@ -382,20 +391,20 @@ export async function initJourney(ctx) {
             el.innerHTML = `<div class="nl-line"><small>Day ${planDay + 1} · ${n} of ${total} verses read</small><small>${Math.round(n / total * 100)}%</small></div>${bar(n, total)}`;
         let b = root.querySelector('[data-action=finish-day]');
         if (b) {
-            b.textContent = n === total ? 'Continue to reflection →' : 'Continue reading';
+            b.textContent = n === total ? (s.plans[planId].done.includes(planDay)?'Return to review →':'Continue to reflection →') : 'Continue reading';
             b.classList.toggle('primary', n === total);
         }
         let m = root.querySelector('[data-action=mark-plan-read]');
         if (m) {
-            m.textContent = s.plans[planId].read[`${planDay}|${queue[pos]}`] ? '✓ Verse read' : 'Mark verse as read';
-            m.disabled = !current || !!s.plans[planId].read[`${planDay}|${queue[pos]}`];
+            m.textContent = (s.plans[planId].done.includes(planDay)||s.plans[planId].read[`${planDay}|${queue[pos]}`]) ? '✓ Verse read' : 'Mark verse as read';
+            m.disabled = !current || s.plans[planId].done.includes(planDay) || !!s.plans[planId].read[`${planDay}|${queue[pos]}`];
         }
     }
     function markPlanRead() {
         if (mode !== 'plan' || !current)
             return;
         let st = s.plans[planId];
-        if (!st)
+        if (!st || st.done.includes(planDay))
             return;
         st.read ??= {};
         let r = queue[pos];
@@ -423,6 +432,7 @@ export async function initJourney(ctx) {
     };
     const head = (label, title, sub) => `<div class="nl-eyebrow">${label}</div><h1>${title}</h1><p class="nl-muted">${sub}</p>`;
     function show(p, refresh = true) {
+        if(page!==p)audio.stop();
         page = p;
         token++;
         current = null;
@@ -469,31 +479,56 @@ export async function initJourney(ctx) {
             try {
                 let row = await fetchVerse(r), el = $('nl-daily-text');
                 if (el && el.dataset.ref === r)
-                    el.textContent = row?.text || 'Open Scripture to read today’s verse.';
+                    {el.textContent = row?.text || 'Open Scripture to read today’s verse.'; if(row)markSpeech(el,row,ctx.translation());}
             }
             catch {
             }
         });
-        return `<section class="nl-card nl-daily"><div class="nl-eyebrow">VERSE OF THE DAY</div><p id="nl-daily-text" data-ref="${r}">Loading Scripture…</p><small>${esc(b)} ${c}:${v} · ${esc(ctx.translation())}</small><div class="nl-line">${btn('Read in context', 'daily-context')}${btn('Copy', 'daily-copy')}</div></section>`;
+        return `<section class="nl-card nl-daily"><div class="nl-eyebrow">VERSE OF THE DAY</div><p id="nl-daily-text" data-ref="${r}">Loading Scripture…</p><small>${esc(b)} ${c}:${v} · ${esc(ctx.translation())}</small><div class="nl-line nl-daily-actions">${btn('Read in context', 'daily-context')}${scrollActionButton('daily-copy')}${scrollActionButton('daily-share')}${scrollActionButton('daily-listen')}</div></section>`;
     }
     async function fetchVerse(r) {
         let [b, c, v] = r.split('|');
         let rows = await getChapterOffline(db, ctx.translation(), b, +c);
         return rows.find(x => x.verse === +v) || null;
     }
+    const modeKey = () => mode === 'custom' ? 'custom:'+customBook : mode;
+    function modeState(k=modeKey()){return s.scrollModes[k] ??= {read:{},ref:null};}
+    function remember(){if(mode==='plan')return;const st=modeState();st.ref=queue[pos]||null;s.lastScrollMode=mode;if(mode==='sequential')s.position=pos;save();}
+    async function resumeMode(m, choose=false){
+      if(m==='custom' && choose){const b=await themedInput('Choose a Bible book',{options:books,value:customBook});if(!books.includes(b)){scroll();return;}customBook=b;s.customBook=b;}
+      let q=refs;
+      if(!['sequential','discover','jesus','saved','custom'].includes(m))m='sequential';
+      if(m==='discover'){const st=modeState('discover');if(!Array.isArray(st.queue)||st.queue.length!==refs.length)st.queue=shuffled(refs,s.read);q=st.queue;}
+      if(m==='jesus')q=[...new Set(plans[1].days.flat())];
+      if(m==='custom')q=refs.filter(r=>r.startsWith(customBook+'|'));
+      if(m==='saved')q=[...new Set((await listAllStyles(db)).filter(v=>v.bookmarked).map(key))];
+      const st=modeState(m==='custom'?'custom:'+customBook:m);setQueue(m,q,Math.max(0,st.ref?q.indexOf(st.ref):m==='sequential'?s.position:0));
+    }
     function setQueue(m, q, p = 0) {
+        audio.stop();
         mode = m;
         queue = q;
         pos = Math.min(p, Math.max(0, q.length - 1));
+        remember();
         show('scroll');
     }
+    let pendingScrollAudio = null;
     async function scroll() {
+        const session = audio.session;
+        if (session?.scroll) {
+            if (pendingScrollAudio?.session !== session) {
+                pendingScrollAudio = {session, autoplay:session.status === 'playing'};
+                if (session.status === 'playing') audio.toggle();
+            }
+        } else pendingScrollAudio = null;
+        remember();
         let t = ++token;
         current = null;
         let r = queue[pos];
         let p = s.prefs;
-        root.innerHTML = `<div class="nl-scroll ${esc(p.theme)} ${p.hide ? 'minimal' : ''}" style="--verse-size:${p.size}px;--verse-font:${esc(p.font)};--verse-line:${p.spacing};--verse-weight:${p.weight};--verse-align:${p.align};--gold:var(--nl-gold)"><div class="nl-scroll-top"><div class="nl-line"><label>Mode <select id="nl-mode"><option value="sequential">Continue reading</option><option value="discover">Discover Scripture</option><option value="jesus">Jesus and His Teachings</option><option value="saved">Saved Scripture</option><option value="custom">Custom book</option>${mode === 'plan' ? '<option value="plan">Daily plan</option>' : ''}</select></label><small id="nl-scroll-progress"></small></div>${mode === 'plan' ? '<div id="nl-plan-progress"></div>' : ''}</div><div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Scripture; swipe or use arrow keys"><div class="nl-verse"><small>LOADING</small></div></div><div class="nl-scroll-bottom"><div class="nl-actions">${scrollActionButton('bookmark')}${scrollActionButton('highlight')}${scrollActionButton('note')}${scrollActionButton('copy')}${scrollActionButton('context')}</div><small id="nl-position">${pos + 1} / ${queue.length}</small>${!s.swipeSeen ? `<div class="nl-swipe-hint" role="status"><span>↑</span> Swipe up for the next verse · down to go back ${btn('Got it', 'dismiss-swipe')}</div>` : ''}${mode === 'plan' ? `<div class="nl-plan-controls">${btn('Mark verse as read', 'mark-plan-read')}${btn('Continue reading', 'finish-day')}${btn('Back to plan', 'back-plan')}</div>` : ''}</div></div>`;
+        root.innerHTML = `<div class="nl-scroll ${esc(p.theme)} ${p.hide ? 'minimal' : ''}" style="--verse-size:${p.size}px;--verse-font:${esc(p.font)};--verse-line:${p.spacing};--verse-weight:${p.weight};--verse-align:${p.align};--gold:var(--nl-gold)"><div class="nl-scroll-top"><div class="nl-line"><label>Mode <select id="nl-mode"><option value="sequential">Continue reading</option><option value="discover">Discover Scripture</option><option value="jesus">Jesus and His Teachings</option><option value="saved">Saved Scripture</option><option value="custom">Custom book</option>${mode === 'plan' ? '<option value="plan">Daily plan</option>' : ''}</select></label><small id="nl-scroll-progress"></small></div>${mode === 'plan' ? '<div id="nl-plan-progress"></div>' : ''}</div><div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Scripture; swipe or use arrow keys"><div class="nl-verse"><small>LOADING</small></div></div><div class="nl-scroll-bottom"><div class="nl-actions">${scrollActionButton('bookmark')}${scrollActionButton('highlight')}${scrollActionButton('note')}${scrollActionButton('copy')}${scrollActionButton('context')}${scrollActionButton('share')}${scrollActionButton('listen')}</div><small id="nl-position">${mode==='plan'?`${pos+1} / ${queue.length}`:`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`}</small>${!s.swipeSeen ? `<div class="nl-swipe-hint" role="status"><span>↑</span> Swipe up for the next verse · down to go back ${btn('Got it', 'dismiss-swipe')}</div>` : ''}${mode === 'plan' ? `<div class="nl-plan-controls">${btn('Back to plan', 'back-plan')}${btn('Mark verse as read', 'mark-plan-read')}${btn('Continue reading', 'finish-day')}</div>` : ''}</div></div>`;
         $('nl-mode').value = mode;
+        if(mode==='custom'){const opt=document.createElement('option');opt.value='custom';opt.textContent='Custom book';$('nl-mode').querySelector('option[value=custom]').value='choose-custom';$('nl-mode').querySelector('option[value=choose-custom]').textContent='Choose another book…';$('nl-mode').append(opt);$('nl-mode').value='custom';$('nl-mode').querySelector('option[value=custom]').textContent='Custom book · '+customBook;}
         wakeControls();
         updateScrollProgress();
         updatePlanProgress();
@@ -526,6 +561,8 @@ export async function initJourney(ctx) {
         if (t !== token || page !== 'scroll')
             return;
         if (!v) {
+            if (audio.session?.scroll) audio.stop();
+            pendingScrollAudio = null;
             stage.innerHTML = '<p>This verse is absent in the selected translation. Swipe to another verse or switch translation in Settings.</p>';
             return;
         }
@@ -534,13 +571,14 @@ export async function initJourney(ctx) {
             return;
         stage.innerHTML = `<div class="nl-verse ${p.motion === 'fade' ? 'fade' : ''}"><small>${esc(v.book)} ${v.chapter}:${v.verse} · ${esc(ctx.translation())}</small><div class="nl-scripture"><sup ${p.numbers ? '' : 'hidden'}>${v.verse}</sup> <span class="nl-word-text">${esc(v.text)}</span></div><small id="nl-read-state">Reading…</small></div>`;
         updateActionIcons(st,ctx.translation(),v);
-        current = { v, elapsed: 0, required: Math.max(3, Math.min(45, Math.ceil(v.text.split(/\s+/).length / 4))), counted: mode === 'plan' && !!s.plans[planId]?.read?.[`${planDay}|${r}`] };
+        current = { v, elapsed: 0, required: Math.max(3, Math.min(45, Math.ceil(v.text.split(/\s+/).length / 4))), counted: mode === 'plan' ? !!(s.plans[planId]?.done?.includes(planDay)||s.plans[planId]?.read?.[`${planDay}|${r}`]) : !!(mode==='sequential'?s.read[r]:modeState().read[r]) };
         if (current.counted)
             $('nl-read-state').textContent = '✓ Read';
         updatePlanProgress();
-        if (mode === 'sequential') {
-            s.position = pos;
-            save();
+        if (pendingScrollAudio?.session === audio.session && audio.session?.scroll) {
+            const {autoplay} = pendingScrollAudio;
+            pendingScrollAudio = null;
+            audio.retarget(v,autoplay);
         }
     }
     let lastWheel = 0;
@@ -618,6 +656,7 @@ export async function initJourney(ctx) {
         el.style.setProperty('--verse-font', p.font);
         el.style.setProperty('--verse-align', p.align);
         el.style.removeProperty('--accent');
+        el.classList.toggle("nl-red-letters",!!p.redLetters);
         el.classList.toggle('nl-hide-numbers', !p.numbers);
         for (let node of document.querySelectorAll('.nl-scroll')) {
             node.classList.remove('nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark');
@@ -649,11 +688,12 @@ export async function initJourney(ctx) {
     function settings() {
         let p = s.prefs;
         const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
+        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
         applyAppearance();
+        refreshSettingsMenu();
     }
     function changePref(el) {
-        let k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : ['size', 'bibleSize', 'goal'].includes(k) ? Number(el.value) : el.value;
+        let k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : ['size', 'bibleSize', 'goal', 'achievementVolume'].includes(k) ? Number(el.value) : el.value;
         if (k === 'size' || k === 'bibleSize') {
             let [lo, hi, def] = k === 'size' ? [16, 32, 28] : [12, 26, 18];
             v = Math.max(lo, Math.min(hi, v || def));
@@ -665,7 +705,12 @@ export async function initJourney(ctx) {
             if (d && !Object.keys(d.refs).length)
                 d.goal = v;
         }
+        if (k === 'achievementVolume') {
+            v = Math.max(0, Math.min(100, Number(v) || 0));
+            $('nl-achievement-volume').textContent = `${v}%`;
+        }
         s.prefs[k] = v;
+        if ((k === 'achievementSound' || k === 'animations' || k === 'achievementVolume') && !v) stopAchievementSound();
         applyAppearance();
         save();
     }
@@ -691,7 +736,8 @@ export async function initJourney(ctx) {
         let entry = (st.devotions ??= {})[planDay] ??= { answers: ['', '', ''], step: 0, question: 0 };
         entry.answers ??= ['', '', ''];
         let step = devotionalStep = Math.max(0, Math.min(2, devotionalStep)), q = entry.question = Math.max(0, Math.min(2, Number(entry.question) || 0));
-        root.innerHTML = `<div class="nl-wrap nl-devotion">${btn('← Back to plan', 'back-plan')}${head(esc(p.title), `Day ${planDay + 1} · ${['Reflect', 'Pray', 'Take the next step'][step]}`, 'Scripture reading complete')}<div class="nl-dev-steps">${['Reflect', 'Pray', 'Encouragement'].map((v, i) => `<span class="${i === step ? 'active' : i < step ? 'done' : ''}">${i < step ? '✓ ' : ''}${v}</span>`).join('')}</div><section class="nl-card ${step === 0 ? 'nl-reflect-single' : ''}">${step === 0 ? `<div class="nl-eyebrow">QUESTION ${q + 1} OF 3</div><div class="nl-reflect-dots">${[0, 1, 2].map(i => `<span class="${i <= q ? 'done' : ''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q] ? 'open' : ''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q] || '')}</textarea><small>Saved on this device automatically.</small></details>` : step === 1 ? `<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>` : `<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`}</section><div class="nl-dev-actions">${step || q ? btn('← Back', 'dev-back') : ''}${btn(step === 0 ? (q < 2 ? 'Next question →' : 'Continue to prayer →') : step === 1 ? 'Continue to encouragement →' : 'Complete day ✓', 'dev-next', 'primary')}</div></div>`;
+        entry.maxStep=Math.max(entry.maxStep||0,step);
+        root.innerHTML = `<div class="nl-wrap nl-devotion">${btn('← Back to plan', 'back-plan')}${head(esc(p.title), `Day ${planDay + 1} · ${['Reflect', 'Pray', 'Take the next step'][step]}`, st.done.includes(planDay)?'✓ Day completed · Review':'Scripture reading complete')}<div class="nl-dev-steps">${btn('✓ Read','dev-read')}${['Reflect', 'Pray', 'Encouragement'].map((v, i) => `<button data-action="dev-stage:${i}" class="${i === step ? 'active' : i < entry.maxStep || st.done.includes(planDay) ? 'done' : ''}" ${i>entry.maxStep&&!st.done.includes(planDay)?'disabled':''}>${i < entry.maxStep || st.done.includes(planDay) ? '✓ ' : ''}${v}</button>`).join('')}</div><section class="nl-card ${step === 0 ? 'nl-reflect-single' : ''}">${step === 0 ? `<div class="nl-eyebrow">QUESTION ${q + 1} OF 3</div><div class="nl-reflect-dots">${[0, 1, 2].map(i => `<span class="${i <= q ? 'done' : ''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q] ? 'open' : ''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q] || '')}</textarea><small>Saved on this device automatically.</small></details>` : step === 1 ? `<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>` : `<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`}</section><div class="nl-dev-actions">${step || q ? btn('← Back', 'dev-back') : ''}${btn(step === 0 ? (q < 2 ? 'Next question →' : 'Continue to prayer →') : step === 1 ? 'Continue to encouragement →' : st.done.includes(planDay)?'Return to plan':'Complete day ✓', 'dev-next', 'primary')}</div></div>`;
         root.scrollTop = 0;
     }
     async function action(a, wordIndex=null) {
@@ -714,6 +760,8 @@ export async function initJourney(ctx) {
                 show('plans');
             return;
         }
+        if(a==='dev-read'){const p=plans.find(x=>x.id===planId);setQueue('plan',p.days[planDay]);return;}
+        if(a.startsWith('dev-stage:')){const entry=s.plans[planId].devotions[planDay];const target=+a.split(':')[1];if(target>(entry.maxStep||0)&&!s.plans[planId].done.includes(planDay))return;devotionalStep=target;entry.step=devotionalStep;save();renderDevotion();return;}
         if (a === 'dev-back' || a === 'dev-next') {
             let p = plans.find(x => x.id === planId), st = s.plans[planId];
             if (!p || !st || planProgress(p, planDay).n !== p.days[planDay].length)
@@ -735,6 +783,7 @@ export async function initJourney(ctx) {
             else if (devotionalStep < 2)
                 devotionalStep++;
             else {
+                if(st.done.includes(planDay)){show('plans');return;}
                 if (!st.done.includes(planDay))
                     st.done.push(planDay);
                 if (p.title === 'Wisdom for Everyday Life' && st.done.length === p.days.length && date() <= shift(st.started, 30))
@@ -746,6 +795,7 @@ export async function initJourney(ctx) {
                 return;
             }
             st.devotions[planDay].step = devotionalStep;
+            entry.maxStep=Math.max(entry.maxStep||0,devotionalStep);
             save();
             renderDevotion();
             return;
@@ -779,6 +829,7 @@ export async function initJourney(ctx) {
             await ctx.open(b, +c, +v);
             return;
         }
+        if(a==='daily-share'||a==='daily-listen'){const v=await fetchVerse(dailyRef());if(v)await (a==='daily-share'?shareVerse:speakVerse)(v,ctx.translation(),notice);return;}
         if (a === 'daily-copy') {
             let v = await fetchVerse(dailyRef());
             if (v) {
@@ -798,7 +849,7 @@ export async function initJourney(ctx) {
             return;
         }
         if (a === 'continue') {
-            setQueue('sequential', refs, s.position);
+            await resumeMode('sequential');
             return;
         }
         if (a === 'settings') {
@@ -880,7 +931,7 @@ export async function initJourney(ctx) {
             unlock();
             save();
             let first = p.days[planDay].findIndex(r => !st.read[`${planDay}|${r}`]);
-            if (first < 0 && !st.done.includes(planDay)) {
+            if (first < 0 || st.done.includes(planDay)) {
                 devotionalStep = st.devotions?.[planDay]?.step || 0;
                 show('plans');
                 renderDevotion();
@@ -892,7 +943,7 @@ export async function initJourney(ctx) {
         if (a === 'finish-day') {
             let p = plans.find(x => x.id === planId), st = s.plans[planId];
             let first = p.days[planDay].findIndex(r => !st.read[`${planDay}|${r}`]);
-            if (first >= 0) {
+            if (first >= 0 && !st.done.includes(planDay)) {
                 if (first === pos) {
                     notice('Read this verse, then tap Mark verse as read.');
                     return;
@@ -908,7 +959,7 @@ export async function initJourney(ctx) {
             return;
         }
         if (a === 'reset-prefs') {
-            s.prefs = { ...defaults, goal: s.prefs.goal, animations: s.prefs.animations };
+            s.prefs = { ...defaults, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume };
             save();
             settings();
             return;
@@ -933,6 +984,14 @@ export async function initJourney(ctx) {
         if (!current)
             return;
         let v = current.v;
+        if(a==='share'){await shareVerse(v,ctx.translation(),notice);return;}
+        if(a==='listen'){
+            const session=audio.session;
+            const row=session?.rows[session.index];
+            if(session?.scroll && session.translation===ctx.translation() && row?.book===v.book && row.chapter===v.chapter && row.verse===v.verse) audio.toggle();
+            else audio.start([v],ctx.translation(),{scroll:true});
+            return;
+        }
         if (a === 'copy') {
             try {
                 await navigator.clipboard.writeText(`${v.text} — ${v.book} ${v.chapter}:${v.verse} (${ctx.translation()})`);
@@ -988,7 +1047,7 @@ export async function initJourney(ctx) {
         else
             return;
         st.updatedAt = Date.now();
-        await saveVerseStyle(db, st);
+        st=await saveVerseStyle(db, st);
         await refreshStudy();
         if (a === 'bookmark') notice(st.bookmarked ? 'Verse saved' : 'Verse removed from Saved');
         else if (a === 'highlight') notice(st.color !== 'none' ? 'Verse highlighted' : 'Highlight removed');
@@ -1002,7 +1061,7 @@ export async function initJourney(ctx) {
         if (!p)
             return;
         if (p === 'scroll')
-            setQueue('sequential', refs, s.position);
+            resumeMode(s.lastScrollMode || 'sequential').catch(console.error);
         else {
             if (p === 'plans')
                 planId = null;
@@ -1026,6 +1085,7 @@ export async function initJourney(ctx) {
         }
         if (['size', 'bibleSize'].includes(e.target.dataset.pref))
             changePref(e.target);
+        if (e.target.dataset.pref === 'achievementVolume') $('nl-achievement-volume').textContent = `${e.target.value}%`;
     });
     const onChange = async (e) => {
         let el = e.target;
@@ -1062,31 +1122,7 @@ export async function initJourney(ctx) {
             root.scrollTop = 0;
         }
         if (el.id === 'nl-mode') {
-            let m = el.value;
-            if (m === 'sequential')
-                setQueue(m, refs, s.position);
-            if (m === 'discover') {
-                let q = refs.slice();
-                for (let i = q.length - 1; i > 0; i--) {
-                    let j = Math.floor(Math.random() * (i + 1));
-                    [q[i], q[j]] = [q[j], q[i]];
-                }
-                setQueue(m, q);
-            }
-            if (m === 'jesus')
-                setQueue(m, plans[1].days.flat());
-            if (m === 'saved') {
-                let rows = await listAllStyles(db);
-                setQueue(m, [...new Set(rows.filter(v => v.bookmarked).map(key))]);
-            }
-            if (m === 'custom') {
-                let b = await themedInput('Choose a Bible book', { options: books, value: book });
-                let found = books.find(v => v.toLowerCase() === b?.trim().toLowerCase());
-                if (found)
-                    setQueue(m, refs.filter(r => r.startsWith(found + '|')));
-                else
-                    scroll();
-            }
+            let m=el.value; if(m==='plan')return; await resumeMode(m==='choose-custom'?'custom':m,m==='custom'||m==='choose-custom');
         }
         if (el.id === 'nl-import' && el.files[0]) {
             try {
@@ -1102,7 +1138,7 @@ export async function initJourney(ctx) {
                     await ctx.reloadNoteTypes?.();
                 }
                 if(o.highlightPreferences){const hp=o.highlightPreferences;if(Array.isArray(hp.favorites))await saveSetting(db,'highlight-favorites',hp.favorites);for(const c of COLORS)if(typeof hp.labels?.[c]==='string')await saveSetting(db,`hlLabel_${c}`,hp.labels[c].slice(0,60));await ctx.reloadHighlightPreferences?.();}
-                s = { ...blank(), ...o.journey, prefs: { ...defaults, ...o.journey.prefs } };
+                s = { ...blank(), ...o.journey, scrollModes:o.journey.scrollModes||{}, prefs: { ...defaults, ...o.journey.prefs } };
                 s.prefs.size = Math.min(32, Math.max(16, Number(s.prefs.size) || 28));
                 s.prefs.bibleSize = Math.min(26, Math.max(12, Number(s.prefs.bibleSize) || 18));
                 await save();
@@ -1120,6 +1156,7 @@ export async function initJourney(ctx) {
     $('nl-settings-content').addEventListener('input', e => {
         if (['size', 'bibleSize'].includes(e.target.dataset.pref))
             changePref(e.target);
+        if (e.target.dataset.pref === 'achievementVolume') $('nl-achievement-volume').textContent = `${e.target.value}%`;
     });
     $('nl-settings-content').addEventListener('click', e => {
         let a = e.target.closest('[data-action]')?.dataset.action;
@@ -1147,6 +1184,7 @@ export async function initJourney(ctx) {
         if (document.hidden || document.querySelector('dialog[open]') || !$('settingsModal').hidden || Date.now() - lastInput > 90000)
             return;
         if (page === 'scroll' && current) {
+            if(mode==='plan'&&s.plans[planId]?.done?.includes(planDay))return;
             s.seconds++;
             today().seconds++;
             current.elapsed++;
@@ -1155,13 +1193,14 @@ export async function initJourney(ctx) {
                 if (mode === 'plan') {
                     markPlanRead();
                 }
-                else
-                    record(current.v);
+                else {
+                    modeState().read[queue[pos]]=true; record(current.v); const el=$('nl-position');if(el)el.textContent=`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`;
+                }
                 let el = $('nl-read-state');
                 if (el)
                     el.textContent = '✓ Read';
             }
-            else if (current.counted && mode === 'plan' && !s.plans[planId].read[`${planDay}|${queue[pos]}`]) {
+            else if (current.counted && mode === 'plan' && !s.plans[planId].done.includes(planDay) && !s.plans[planId].read[`${planDay}|${queue[pos]}`]) {
                 markPlanRead();
             }
         }
@@ -1196,7 +1235,11 @@ export async function initJourney(ctx) {
     show('home');
     return {
         settings,
+        audioChapter:()=>!!s.prefs.audioChapter,
+        audioPrefs:()=>({...audioDefaults,...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]??audioDefaults[k]]))}),
+        setAudioPrefs:patch=>{Object.assign(s.prefs,patch);save();},
         translationChanged: () => {
+            audio.stop();
             if (page === 'scroll')
                 scroll();
             if (page === 'home')
