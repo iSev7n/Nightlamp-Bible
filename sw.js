@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.6.13";
+const VERSION = "2.7.16";
 const PREFIX = `nightlamp-app:${self.registration.scope}:`;
 const CACHE_NAME = PREFIX + VERSION;
 
@@ -14,6 +14,7 @@ const PRECACHE = [
   "./css/theme.css",
   "./css/journey.css",
   "./js/journey.js",
+  "./js/plan-availability.js",
   "./js/scroll-gesture.js",
   "./js/refinement.js",
   "./js/audio.js",
@@ -23,6 +24,7 @@ const PRECACHE = [
   "./data/plans.json",
 
   "./js/app.js",
+  "./js/reader-position.js",
   "./js/updates.js",
   "./version.json",
   "./update.html",
@@ -42,6 +44,7 @@ const PRECACHE = [
   "./assets/hero.webp",
   "./assets/audio/unlock.mp3",
   "./assets/audio/unlock2.mp3",
+  "./assets/audio/daycomplete.mp3",
   ...Array.from({length:40},(_,i)=>`./assets/plans/p${i+1}.webp`),
   "./assets/icon-192.png",
   "./assets/icon-512.png",
@@ -84,6 +87,18 @@ async function fetchRelease() {
       throw Error('Release changed during download. Retry after deployment.');
     return [url.href, response];
   }));
+  // Cache optional local lesson artwork with the same release as the catalog.
+  const catalog = results.find(([url]) => new URL(url).pathname.endsWith('/data/plans.json'));
+  const plans = await catalog[1].clone().json();
+  const artwork = new Set(plans.flatMap(p => [p.artwork, ...(p.lessons || []).map(d => d.artwork)]).filter(p => typeof p === 'string' && /^assets\/(?:plans|lessons)\/[a-zA-Z0-9_-]+\.webp$/.test(p)));
+  const cached = new Set(results.map(([url]) => url));
+  for (const asset of artwork) {
+    const url = new URL(asset, self.registration.scope);
+    if (cached.has(url.href)) continue;
+    const response = await fetch(new Request(url, {cache:'reload'}));
+    if (!response.ok) throw Error(`Download failed: ${url.pathname}`);
+    results.push([url.href, response]);
+  }
   // Recheck after downloading, in case a deployment changed midway.
   const marker = await fetch(new URL('version.json', self.registration.scope), {cache:'no-store'});
   if (!marker.ok || (await marker.json()).version !== VERSION) throw Error('Release changed during download.');

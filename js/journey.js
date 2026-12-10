@@ -1,3 +1,4 @@
+import { isComingSoon, planTabMatches, comingSoonButton } from './plan-availability.js';
 import { attachScrollGesture } from './scroll-gesture.js';
 import { refreshSettingsMenu } from './settings-menu.js';
 import { audio, audioDefaults } from './audio.js';
@@ -5,7 +6,7 @@ import { shuffled, countRead, shareVerse, speakVerse, extraIcons, markSpeech } f
 import { icon } from './design-system.js';
 import { COLORS, ICON_COLORS, chooseHighlight, paletteFavorites } from "./highlight-colors.js";
 import { editWords, wordStudyPatch, renderWordText, highlightColorsFor, WORD_COLORS, bindWordLongPress, wordActions, wordMarks, applyWordPatch } from "./word-study.js";
-import { toast as notice, achievementToast, setupAchievementSounds, stopAchievementSound } from './notifications.js';
+import { toast as notice, achievementToast, setupAchievementSounds, stopAchievementSound, playCompletionSound, stopCompletionSound } from './notifications.js';
 import { getChapterOffline, loadSetting, saveSetting, verseStyleKey, saveVerseStyle, listAllStyles, restoreStudyRows } from './providers.js';
 import { getAll, getOne, putMany, stores } from './db.js';
 const $ = id => document.getElementById(id), key = v => `${v.book}|${v.chapter}|${v.verse}`;
@@ -65,48 +66,6 @@ function themedInput(title, { message = '', value = '', options = null, confirmO
         (input || $('nl-input-cancel')).focus();
     });
 }
-const devotionalTopics = {
-    "p1": ["receive Your peace", "respond to worry with prayer"],
-    "p2": ["follow Jesus closely", "practice His teaching"],
-    "p3": ["trust You in fear", "take a wise step despite fear"],
-    "p4": ["bring my anxieties to You", "seek support and practice trust"],
-    "p5": ["remember Your care in sorrow", "take a gentle step and reach out for support"],
-    "p6": ["discern Your direction", "serve someone with my gifts"],
-    "p7": ["receive Your forgiveness", "respond to others with mercy"],
-    "p8": ["recognize anger wisely", "pause and respond gently"],
-    "p9": ["recognize temptation", "choose a healthier response"],
-    "p10": ["remember Your grace", "reject shame and seek reconciliation"],
-    "p11": ["rest in Your grace", "serve from gratitude rather than striving"],
-    "p12": ["grow in trust", "act in faith"],
-    "p13": ["speak honestly in prayer", "make time to pray"],
-    "p14": ["trust Your timing", "practice patience"],
-    "p15": ["wait with hope", "remain faithful in the ordinary"],
-    "p16": ["depend on Your strength", "ask for help when needed"],
-    "p17": ["recognize pride", "listen before speaking"],
-    "p18": ["learn humility", "serve without seeking recognition"],
-    "p19": ["recognize Your provision", "practice gratitude"],
-    "p20": ["bring my grief to You", "make room for grief and seek comfort"],
-    "p21": ["remember Your presence", "connect with someone trustworthy"],
-    "p22": ["seek You honestly", "continue in prayer even when feelings change"],
-    "p23": ["stand firm in truth", "respond to difficulty with faith and wisdom"],
-    "p24": ["understand Your armor", "practice truth and peace"],
-    "p25": ["grow in the fruit of the Spirit", "practice the virtue described in the passage"],
-    "p26": ["know Your character", "remember what this passage reveals about You"],
-    "p27": ["listen to the Holy Spirit", "respond with love and discernment"],
-    "p28": ["love my family faithfully", "serve my spouse with kindness"],
-    "p29": ["love my family faithfully", "serve my spouse with kindness"],
-    "p30": ["guide children with love", "model the teaching in this passage"],
-    "p31": ["honor my spouse", "practice patient and loving communication"],
-    "p32": ["lead with humility", "serve those entrusted to me"],
-    "p33": ["seek Your wisdom", "make one wise decision"],
-    "p34": ["understand Jesus’ parables", "apply the lesson of the story"],
-    "p35": ["recognize Jesus’ compassion and authority", "show compassion to someone"],
-    "p36": ["understand salvation through Christ", "respond to Your grace with faith"],
-    "p37": ["understand Your promises in context", "remember Your faithfulness"],
-    "p38": ["grow as a disciple", "practice one step of discipleship"],
-    "p39": ["understand the New Testament", "apply what the passage teaches"],
-    "p40": ["understand the story of Scripture", "respond faithfully to today’s passage"]
-};
 const defaults = {
     redLetters:false,
     ...audioDefaults,
@@ -124,6 +83,8 @@ const defaults = {
     animations: true,
     achievementSound: true,
     achievementVolume: 80,
+    completionSound: true,
+    completionVolume: 80,
     goal: 10
 };
 const blank = () => ({
@@ -210,12 +171,13 @@ export async function initJourney(ctx) {
     s.scrollModes ??= {}; let customBook = s.customBook || books[0];
     let planTab = 'discover', activityPeriod = 7;
     const root = $('nl-page'), nav = $('nl-nav');
-    let idleTimer;
+    let idleTimer, lessonView = null;
     function wakeControls() {
         let el = root.querySelector('.nl-scroll');
         if (!el)
             return;
         el.classList.remove('controls-idle');
+        if(mode==='plan'){clearTimeout(idleTimer);return;}
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => {
             if (!el.querySelector('.nl-actions:focus-visible, .nl-actions :focus-visible') && !document.querySelector('dialog[open]'))
@@ -374,6 +336,8 @@ export async function initJourney(ctx) {
     function nextDay(p) {
         return p.days.findIndex((_, i) => !s.plans[p.id]?.done?.includes(i));
     }
+    function dayAllowed(p,i){const done=s.plans[p.id]?.done||[];return !isComingSoon(p)&&Number.isInteger(i)&&i>=0&&i<p.days.length&&(done.includes(i)||p.days.slice(0,i).every((_,j)=>done.includes(j)));}
+    function lessonEntry(){const st=s.plans[planId];return (st.devotions??={})[planDay]??={answers:['','',''],step:0,question:0};}
     function planSummary(p) {
         let st = s.plans[p.id], i = nextDay(p);
         if (i < 0)
@@ -392,14 +356,12 @@ export async function initJourney(ctx) {
             el.innerHTML = `<div class="nl-line"><small>Day ${planDay + 1} · ${n} of ${total} verses read</small><small>${Math.round(n / total * 100)}%</small></div>${bar(n, total)}`;
         let b = root.querySelector('[data-action=finish-day]');
         if (b) {
-            b.textContent = n === total ? (s.plans[planId].done.includes(planDay)?'Return to review →':'Continue to reflection →') : 'Continue reading';
-            b.classList.toggle('primary', n === total);
+            b.hidden = pos !== queue.length-1 || n !== total;
+            b.textContent = p.lessons[planDay].understanding ? 'Continue to understanding →' : 'Continue to reflection →';
         }
-        let m = root.querySelector('[data-action=mark-plan-read]');
-        if (m) {
-            m.textContent = (s.plans[planId].done.includes(planDay)||s.plans[planId].read[`${planDay}|${queue[pos]}`]) ? '✓ Verse read' : 'Mark verse as read';
-            m.disabled = !current || s.plans[planId].done.includes(planDay) || !!s.plans[planId].read[`${planDay}|${queue[pos]}`];
-        }
+        const missing=root.querySelector('#nl-unread-hint');
+        if(missing)missing.hidden=pos!==queue.length-1||n===total;
+
     }
     function markPlanRead() {
         if (mode !== 'plan' || !current)
@@ -434,9 +396,11 @@ export async function initJourney(ctx) {
     const head = (label, title, sub) => `<div class="nl-eyebrow">${label}</div><h1>${title}</h1><p class="nl-muted">${sub}</p>`;
     let disposeScrollGesture = null;
     function show(p, refresh = true) {
+        if(page==='bible' && p!=='bible')ctx.beforeLeaveBible?.();
         disposeScrollGesture?.(); disposeScrollGesture = null;
         if(page!==p)audio.stop();
         page = p;
+        lessonView = p==='scroll'&&mode==='plan'?'read':null;
         token++;
         current = null;
         document.body.classList.toggle('nl-bible', p === 'bible');
@@ -465,11 +429,11 @@ export async function initJourney(ctx) {
             journey();
     }
     function home() {
-        let x = stats(), d = today(), n = Object.keys(d.refs).length, next = A.find(a => a.cat === 'Streaks' && !s.earned[a.id]), active = plans.find(p => s.plans[p.id] && s.plans[p.id].done.length < p.days.length);
+        let x = stats(), d = today(), n = Object.keys(d.refs).length, next = A.find(a => a.cat === 'Streaks' && !s.earned[a.id]), active = plans.find(p => !isComingSoon(p) && s.plans[p.id] && s.plans[p.id].done.length < p.days.length);
         root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}<section class="nl-card nl-streak"><div class="nl-eyebrow">YOUR DAILY RHYTHM</div><h2>✦ ${streak()} day streak</h2><p>Personal best · ${s.best} days</p><div class="nl-week">${Array.from({ length: 7 }, (_, i) => {
             let day = shift(date(), i - 6);
             return `<div><small>${new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</small><span class="${s.days[day]?.done ? 'done' : ''}">${s.days[day]?.done ? '✓' : '<i aria-hidden="true"></i>'}</span></div>`;
-        }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./assets/plans/${active.id}.webp)"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
+        }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
     }
     const dailyRefs = ['Psalms|119|105', 'John|14|27', 'Philippians|4|13', 'Psalms|46|10', 'Matthew|11|28', 'Isaiah|41|10', 'Romans|8|1', 'Proverbs|3|5', 'Psalms|118|24', 'Romans|8|28', 'John|3|16', 'Psalms|23|1', 'James|1|5', 'Hebrews|11|1'];
     function dailyRef() {
@@ -496,18 +460,19 @@ export async function initJourney(ctx) {
     }
     const modeKey = () => mode === 'custom' ? 'custom:'+customBook : mode;
     function modeState(k=modeKey()){return s.scrollModes[k] ??= {read:{},ref:null};}
-    function remember(){if(mode==='plan')return;const st=modeState();st.ref=queue[pos]||null;s.lastScrollMode=mode;if(mode==='sequential')s.position=pos;save();}
+    function remember(){if(mode==='plan'){const e=lessonEntry();e.location='read';e.verse=pos;save();return;}const st=modeState();st.ref=queue[pos]||null;s.lastScrollMode=mode;if(mode==='sequential')s.position=pos;save();}
     async function resumeMode(m, choose=false){
-      if(m==='custom' && choose){const b=await themedInput('Choose a Bible book',{options:books,value:customBook});if(!books.includes(b)){scroll();return;}customBook=b;s.customBook=b;}
+      if(m==='custom' && choose){const b=await themedInput('Choose a Bible book',{options:books,value:customBook});if(!books.includes(b)){if(page==='scroll')scroll();return;}customBook=b;s.customBook=b;}
       let q=refs;
       if(!['sequential','discover','jesus','saved','custom'].includes(m))m='sequential';
       if(m==='discover'){const st=modeState('discover');if(!Array.isArray(st.queue)||st.queue.length!==refs.length)st.queue=shuffled(refs,s.read);q=st.queue;}
-      if(m==='jesus')q=[...new Set(plans[1].days.flat())];
+      if(m==='jesus')q=[...new Set((plans.find(p=>p.id==='p2')?.days || []).flat())];
       if(m==='custom')q=refs.filter(r=>r.startsWith(customBook+'|'));
       if(m==='saved')q=[...new Set((await listAllStyles(db)).filter(v=>v.bookmarked).map(key))];
       const st=modeState(m==='custom'?'custom:'+customBook:m);setQueue(m,q,Math.max(0,st.ref?q.indexOf(st.ref):m==='sequential'?s.position:0));
     }
     function setQueue(m, q, p = 0) {
+        if (m === 'plan' && isComingSoon(planId)) { notice('Coming Soon'); return; }
         audio.stop();
         mode = m;
         queue = q;
@@ -530,7 +495,7 @@ export async function initJourney(ctx) {
         current = null;
         let r = queue[pos];
         let p = s.prefs;
-        root.innerHTML = `<div class="nl-scroll ${esc(p.theme)} ${p.hide ? 'minimal' : ''}" style="--verse-size:${p.size}px;--verse-font:${esc(p.font)};--verse-line:${p.spacing};--verse-weight:${p.weight};--verse-align:${p.align};--gold:var(--nl-gold)"><div class="nl-scroll-top"><div class="nl-line"><label>Mode <select id="nl-mode"><option value="sequential">Continue reading</option><option value="discover">Discover Scripture</option><option value="jesus">Jesus and His Teachings</option><option value="saved">Saved Scripture</option><option value="custom">Custom book</option>${mode === 'plan' ? '<option value="plan">Daily plan</option>' : ''}</select></label><small id="nl-scroll-progress"></small></div>${mode === 'plan' ? '<div id="nl-plan-progress"></div>' : ''}</div><div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Scripture; swipe or use arrow keys"><div class="nl-verse"><small>LOADING</small></div></div><div class="nl-scroll-bottom"><div class="nl-actions">${scrollActionButton('bookmark')}${scrollActionButton('highlight')}${scrollActionButton('note')}${scrollActionButton('copy')}${scrollActionButton('context')}${scrollActionButton('share')}${scrollActionButton('listen')}</div><small id="nl-position">${mode==='plan'?`${pos+1} / ${queue.length}`:`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`}</small>${!s.swipeSeen ? `<div class="nl-swipe-hint" role="status"><span>↑</span> Swipe up for the next verse · down to go back ${btn('Got it', 'dismiss-swipe')}</div>` : ''}${mode === 'plan' ? `<div class="nl-plan-controls">${btn('Back to plan', 'back-plan')}${btn('Mark verse as read', 'mark-plan-read')}${btn('Continue reading', 'finish-day')}</div>` : ''}</div></div>`;
+        root.innerHTML = `<div class="nl-scroll ${esc(p.theme)} ${p.hide && mode!=='plan' ? 'minimal' : ''} ${mode==='plan'?'nl-plan-reading':''}" style="--verse-size:${p.size}px;--verse-font:${esc(p.font)};--verse-line:${p.spacing};--verse-weight:${p.weight};--verse-align:${p.align};--gold:var(--nl-gold)"><div class="nl-scroll-top"><div class="nl-line"><label>Mode <select id="nl-mode"><option value="sequential">Continue reading</option><option value="discover">Discover Scripture</option><option value="jesus">Jesus and His Teachings</option><option value="saved">Saved Scripture</option><option value="custom">Custom book</option>${mode === 'plan' ? '<option value="plan">Daily plan</option>' : ''}</select></label><small id="nl-scroll-progress"></small></div>${mode === 'plan' ? '<div id="nl-plan-progress"></div>' : ''}</div><div id="nl-stage" class="nl-stage" tabindex="0" aria-label="Scripture; swipe or use arrow keys"><div class="nl-verse"><small>LOADING</small></div></div><div class="nl-scroll-bottom"><div class="nl-actions">${scrollActionButton('bookmark')}${scrollActionButton('highlight')}${scrollActionButton('note')}${scrollActionButton('copy')}${scrollActionButton('context')}${scrollActionButton('share')}${scrollActionButton('listen')}</div><small id="nl-position">${mode==='plan'?`${pos+1} / ${queue.length}`:`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`}</small>${!s.swipeSeen ? `<div class="nl-swipe-hint" role="status"><span>↑</span> Swipe up for the next verse · down to go back ${btn('Got it', 'dismiss-swipe')}</div>` : ''}${mode === 'plan' ? `<div class="nl-plan-controls">${btn('← Back', 'lesson-back')}<button class="nl-button primary" data-action="finish-day" hidden>Continue to understanding →</button><small id="nl-unread-hint" hidden>Some verses are unread. Swipe back to review them.</small></div>` : ''}</div></div>`;
         $('nl-mode').value = mode;
         if(mode==='custom'){const opt=document.createElement('option');opt.value='custom';opt.textContent='Custom book';$('nl-mode').querySelector('option[value=custom]').value='choose-custom';$('nl-mode').querySelector('option[value=choose-custom]').textContent='Choose another book…';$('nl-mode').append(opt);$('nl-mode').value='custom';$('nl-mode').querySelector('option[value=custom]').textContent='Custom book · '+customBook;}
         wakeControls();
@@ -611,10 +576,7 @@ export async function initJourney(ctx) {
             return;
         let i = pos + n;
         if (i < 0 || i >= queue.length) {
-            if (i >= queue.length && mode === 'plan') {
-                action('finish-day').catch(console.error);
-                return;
-            }
+            if (mode === 'plan') {if(i<0)action('lesson-back').catch(console.error);else action('finish-day').catch(console.error);return;}
             notice(i < 0 ? 'Beginning of selection' : 'End of selection');
             return;
         }
@@ -628,12 +590,13 @@ export async function initJourney(ctx) {
     function renderPlans() {
         let cats = ['All', ...new Set(plans.map(p => p.category))];
         let p = plans.find(x => x.id === planId);
+        if (p && isComingSoon(p)) { planId = null; return renderPlans(); }
         if (p) {
             let st = s.plans[p.id], done = st?.done || [];
-            root.innerHTML = `<div class="nl-wrap">${btn('← All plans', 'all-plans')}<img class="nl-detail-art" src="./assets/plans/${p.id}.webp" alt="">${head(esc(p.category), esc(p.title), `${p.days.length} days · ${p.days.reduce((a, d) => a + d.length, 0).toLocaleString()} verses`)}${p.category === 'Emotional wellbeing' ? '<p class="nl-muted">Scripture for encouragement, not a substitute for mental health care.</p>' : ''}<section class="nl-card">${bar(done.length, p.days.length)}<p>${done.length} of ${p.days.length} days completed</p>${st ? '' : btn('Start plan', 'start-plan', 'primary')}</section><div class="nl-daylist">${p.days.map((d, i) => `<section class="nl-card nl-line"><div><b>${done.includes(i) ? '✓ ' : ''}Day ${i + 1}</b><p class="nl-muted">${esc(d[0].replaceAll('|', ' '))} · ${d.length} verses</p>${st ? `<small>${planProgress(p, i).n} of ${d.length} verses read</small>${bar(planProgress(p, i).n, d.length)}` : ''}</div>${btn(done.includes(i) ? 'Review' : planProgress(p, i).n === d.length ? 'Reflect' : planProgress(p, i).n ? 'Continue' : 'Read', 'day:' + i)}</section>`).join('')}</div></div>`;
+            root.innerHTML = `<div class="nl-wrap">${btn('← All plans', 'all-plans')}<img class="nl-detail-art" src="./${esc(p.artwork)}" alt="">${head(esc(p.category), esc(p.title), `${p.days.length} days · ${p.days.reduce((a, d) => a + d.length, 0).toLocaleString()} verses`)}${p.description ? `<p class="nl-lesson-text">${esc(p.description)}</p>` : ''}${p.category === 'Emotional wellbeing' ? '<p class="nl-muted">Scripture for encouragement, not a substitute for mental health care.</p>' : ''}<section class="nl-card">${bar(done.length, p.days.length)}<p>${done.length} of ${p.days.length} days completed</p>${st ? '' : btn('Start plan', 'start-plan', 'primary')}</section><div class="nl-daylist">${p.days.map((d, i) => `<section class="nl-card nl-line"><div><b>${done.includes(i) ? '✓ ' : ''}Day ${i + 1}</b>${p.lessons[i].title !== `Day ${i+1}` ? `<p>${esc(p.lessons[i].title)}</p>` : ''}<p class="nl-muted">${esc(d[0].replaceAll('|', ' '))} · ${d.length} verses</p>${st ? `<small>${planProgress(p, i).n} of ${d.length} verses read</small>${bar(planProgress(p, i).n, d.length)}` : ''}</div>${dayAllowed(p,i)?btn(done.includes(i) ? 'Review' : planProgress(p, i).n === d.length ? 'Continue' : planProgress(p, i).n ? 'Continue' : 'Read', 'day:' + i):'<button class="nl-button" disabled>🔒 Locked</button>'}</section>`).join('')}</div></div>`;
             return;
         }
-        root.innerHTML = `<div class="nl-wrap">${head('GUIDED SCRIPTURE', 'Find a plan', 'Find Scripture for your season of life.')}<div class="nl-ach-tabs nl-plan-tabs">${['active', 'discover', 'completed'].map(t => btn(t[0].toUpperCase() + t.slice(1), 'plan-tab:' + t, planTab === t ? 'primary' : '')).join('')}</div><div class="nl-filters"><select id="nl-plan-filter" aria-label="Plan category">${cats.map(c => `<option ${c === planFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="nl-grid two nl-plan-grid ${planTab === 'active' ? 'active-plans' : ''}">${plans.filter(p => (planTab === 'discover' ? !s.plans[p.id] : planTab === 'active' ? s.plans[p.id] && s.plans[p.id].done.length < p.days.length : s.plans[p.id]?.done.length === p.days.length) && (planFilter === 'All' || p.category === planFilter) && p.title.toLowerCase().includes(planQuery.toLowerCase())).map((p, i) => `<section class="nl-card nl-plan nl-plan-cover" style="--plan-image:url(./assets/plans/${p.id}.webp)"><small>${esc(p.category)} · ${p.days.length} days</small><h3>${esc(p.title)}</h3>${s.plans[p.id] ? planSummary(p) : ''}${planTab === 'active' ? `<div class="nl-plan-card-actions">${btn('Continue plan', 'resume:' + p.id, 'primary')}${btn('Details', 'plan:' + p.id)}</div>` : btn('Explore plan', 'plan:' + p.id)}</section>`).join('') || '<p class="nl-muted">No matching plans in this section.</p>'}</div></div>`;
+        root.innerHTML = `<div class="nl-wrap">${head('GUIDED SCRIPTURE', 'Find a plan', 'Find Scripture for your season of life.')}<div class="nl-ach-tabs nl-plan-tabs">${['active', 'discover', 'completed'].map(t => btn(t[0].toUpperCase() + t.slice(1), 'plan-tab:' + t, planTab === t ? 'primary' : '')).join('')}</div><div class="nl-filters"><select id="nl-plan-filter" aria-label="Plan category">${cats.map(c => `<option ${c === planFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="nl-grid two nl-plan-grid ${planTab === 'active' ? 'active-plans' : ''}">${plans.filter(p => planTabMatches(p, s.plans[p.id], planTab) && (planFilter === 'All' || p.category === planFilter) && p.title.toLowerCase().includes(planQuery.toLowerCase())).map((p, i) => `<section class="nl-card nl-plan nl-plan-cover" style="--plan-image:url(./${esc(p.artwork)})"><small>${esc(p.category)} · ${p.days.length} days</small><h3>${esc(p.title)}</h3>${!isComingSoon(p) && s.plans[p.id] ? planSummary(p) : ''}${isComingSoon(p) ? comingSoonButton() : planTab === 'active' ? `<div class="nl-plan-card-actions">${btn('Continue plan', 'resume:' + p.id, 'primary')}${btn('Details', 'plan:' + p.id)}</div>` : btn('Explore plan', 'plan:' + p.id)}</section>`).join('') || '<p class="nl-muted">No matching plans in this section.</p>'}</div></div>`;
     }
     function activityCards(x) {
         let days = Array.from({ length: activityPeriod }, (_, i) => shift(date(), i - activityPeriod + 1)), counts = days.map(d => Object.keys(s.days[d]?.refs || {}).length), max = Math.max(1, ...counts), total = counts.reduce((a, b) => a + b, 0);
@@ -712,13 +675,13 @@ export async function initJourney(ctx) {
     function settings() {
         let p = s.prefs;
         const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<p id="nl-backup-date" class="nl-muted"></p><label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
+        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label><input type="checkbox" data-pref="completionSound" ${p.completionSound ? 'checked' : ''}> Lesson completion sound</label><label>Completion sound volume <output id="nl-completion-volume">${p.completionVolume}%</output><input type="range" min="0" max="100" step="5" data-pref="completionVolume" value="${p.completionVolume}"></label><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<p id="nl-backup-date" class="nl-muted"></p><label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
         applyAppearance();
         refreshSettingsMenu();
         document.dispatchEvent(new Event("nl-backup-rendered"));
     }
     function changePref(el) {
-        let k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : ['size', 'bibleSize', 'goal', 'achievementVolume'].includes(k) ? Number(el.value) : el.value;
+        let k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : ['size', 'bibleSize', 'goal', 'achievementVolume', 'completionVolume'].includes(k) ? Number(el.value) : el.value;
         if (k === 'size' || k === 'bibleSize') {
             let [lo, hi, def] = k === 'size' ? [16, 32, 28] : [12, 26, 18];
             v = Math.max(lo, Math.min(hi, v || def));
@@ -734,41 +697,51 @@ export async function initJourney(ctx) {
             v = Math.max(0, Math.min(100, Number(v) || 0));
             $('nl-achievement-volume').textContent = `${v}%`;
         }
+        if (k === 'completionVolume') {
+            v = Math.max(0, Math.min(100, Number(v) || 0));
+            $('nl-completion-volume').textContent = `${v}%`;
+        }
         s.prefs[k] = v;
-        if ((k === 'achievementSound' || k === 'animations' || k === 'achievementVolume') && !v) stopAchievementSound();
+        if (['completionSound','completionVolume'].includes(k) && !v) stopCompletionSound();
+        if ((k === 'achievementSound' || k === 'animations' || k === 'achievementVolume') && !v) stopAchievementSound({ achievementOnly: true });
         applyAppearance();
         save();
     }
     let devotionalStep = 0;
-    function devotion(p, i) {
-        let d = p.days[i], ref = r => r.replace(/\|(\d+)\|(\d+)/, ' $1:$2');
-        let t = devotionalTopics[p.id] || ['listen to your Word', 'put your teaching into practice'];
-        let first = ref(d[0]), last = ref(d.at(-1));
-        let questions = [`What does ${first} teach you about God, people, or the situation described?`, `Compare ${first} and ${last}. How do these verses challenge or encourage you as you explore ${p.title.toLowerCase()}?`, `What specific response to this passage could you put into practice today?`];
-        let prayer = `Father, thank You for the Scripture I have read today. Help me to ${t[0]}. Give me wisdom to understand this passage in its context and grace to ${t[1]}. Lead me in love and faith through Jesus Christ. Amen.`;
-        let encouragement = 'Your time in Scripture is an opportunity to grow, not a test of your worth. Take one small step today and trust God with the rest.';
-        let goal = `Choose one practical way to ${t[1]} today. Return to ${first} and reflect on it before the day ends.`;
-        if (p.id === 'p1' && i === 0) {
-            questions = ['In John 14:25–27, what is different about the peace Jesus gives compared with the peace the world offers?', 'How does Jesus’ instruction not to let your heart be troubled (John 14:27) speak to something you are facing?', 'Philippians 4:4 calls us to rejoice in the Lord. What is one reason you can rejoice today, even if your circumstances have not changed?'];
-            prayer = 'Lord Jesus, thank You for giving a peace that the world cannot give. Remind me of Your words through the Holy Spirit when my heart is troubled. Help me trust You in uncertainty and rejoice in You today. Amen.';
-            encouragement = 'You do not have to have everything figured out to receive the peace Jesus offers. You can bring your worries to Him exactly as you are.';
-            goal = 'Take five quiet minutes today to pray about one worry, then reread John 14:27.';
-        }
-        return { questions, prayer, encouragement, goal };
+    function devotion(p, i) { return p.lessons[i]; }
+    function lessonStepIcon(label, complete) {
+        const paths = {
+            Read: '<path d="M12 7v14M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2Z"/>',
+            Understand: '<path d="M9 18h6M10 22h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"/>',
+            Reflect: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8Z"/>',
+            Pray: '<path d="M12 21 3.5 12.5a5 5 0 0 1 7-7L12 7l1.5-1.5a5 5 0 0 1 7 7Z"/>',
+            Encourage: '<path d="M3 18h18M2 22h20M7 18a5 5 0 0 1 10 0M12 2v7M4 10l3 3M20 10l-3 3M9 5l3-3 3 3"/>'
+        };
+        return `<svg class="nl-dev-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${complete ? '<path d="m5 12 4 4L19 6"/>' : (paths[label] || '')}</svg>`;
+    }
+    function renderLessonIntro(p) {
+        const d=devotion(p,planDay), e=lessonEntry();lessonView='intro';e.location='intro';save();
+        root.innerHTML=`<div class="nl-wrap nl-devotion">${head(esc(p.title),esc(d.title),`Day ${planDay+1}${d.estimatedMinutes?` · ${d.estimatedMinutes} min`:''}`)}<section class="nl-card"><img class="nl-lesson-art" src="./${esc(d.artwork || p.artwork)}" alt="" decoding="async"><h2>Before you read</h2><p class="nl-lesson-text">${esc(d.introduction||'Read the Scripture for today slowly and consider its message.')}</p></section><div class="nl-dev-actions">${btn('← Back','back-plan')}${btn('Read Scripture →','lesson-read','primary')}</div></div>`;root.scrollTop=0;
+        const art = root.querySelector('.nl-lesson-art');
+        art?.addEventListener('error', () => {
+            if (d.artwork && art.getAttribute('src') !== './' + p.artwork) art.src = './' + p.artwork;
+            else art.hidden = true;
+        });
     }
     function renderDevotion() {
-        let p = plans.find(x => x.id === planId), st = s.plans[planId], d = devotion(p, planDay);
-        let entry = (st.devotions ??= {})[planDay] ??= { answers: ['', '', ''], step: 0, question: 0 };
-        entry.answers ??= ['', '', ''];
-        let step = devotionalStep = Math.max(0, Math.min(2, devotionalStep)), q = entry.question = Math.max(0, Math.min(2, Number(entry.question) || 0));
-        entry.maxStep=Math.max(entry.maxStep||0,step);
-        root.innerHTML = `<div class="nl-wrap nl-devotion">${btn('← Back to plan', 'back-plan')}${head(esc(p.title), `Day ${planDay + 1} · ${['Reflect', 'Pray', 'Take the next step'][step]}`, st.done.includes(planDay)?'✓ Day completed · Review':'Scripture reading complete')}<div class="nl-dev-steps">${btn('✓ Read','dev-read')}${['Reflect', 'Pray', 'Encouragement'].map((v, i) => `<button data-action="dev-stage:${i}" class="${i === step ? 'active' : i < entry.maxStep || st.done.includes(planDay) ? 'done' : ''}" ${i>entry.maxStep&&!st.done.includes(planDay)?'disabled':''}>${i < entry.maxStep || st.done.includes(planDay) ? '✓ ' : ''}${v}</button>`).join('')}</div><section class="nl-card ${step === 0 ? 'nl-reflect-single' : ''}">${step === 0 ? `<div class="nl-eyebrow">QUESTION ${q + 1} OF 3</div><div class="nl-reflect-dots">${[0, 1, 2].map(i => `<span class="${i <= q ? 'done' : ''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q] ? 'open' : ''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q] || '')}</textarea><small>Saved on this device automatically.</small></details>` : step === 1 ? `<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>` : `<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`}</section><div class="nl-dev-actions">${step || q ? btn('← Back', 'dev-back') : ''}${btn(step === 0 ? (q < 2 ? 'Next question →' : 'Continue to prayer →') : step === 1 ? 'Continue to encouragement →' : st.done.includes(planDay)?'Return to plan':'Complete day ✓', 'dev-next', 'primary')}</div></div>`;
-        root.scrollTop = 0;
+        let p=plans.find(x=>x.id===planId),st=s.plans[planId],d=devotion(p,planDay),entry=lessonEntry();
+        entry.answers??=['','',''];let step=devotionalStep=Math.max(d.understanding?-1:0,Math.min(2,devotionalStep)),q=entry.question=Math.max(0,Math.min(2,Number(entry.question)||0));
+        entry.maxStep=Math.max(entry.maxStep??-1,step);entry.step=step;entry.location='dev';lessonView='dev';save();
+        const done=st.done.includes(planDay), stages=[[-2,'Read'],...(d.understanding?[[-1,'Understand']]:[]),[0,'Reflect'],[1,'Pray'],[2,'Encourage']];
+        const content=step===-1?`<h2>Understanding the message</h2><p class="nl-lesson-text">${esc(d.understanding)}</p>${d.keyTruth?`<div class="nl-dev-goal"><small>KEY TRUTH</small><p>${esc(d.keyTruth)}</p></div>`:''}`:step===0?`<div class="nl-eyebrow">QUESTION ${q+1} OF 3</div><div class="nl-reflect-dots">${[0,1,2].map(i=>`<span class="${i<=q?'done':''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q]?'open':''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q]||'')}</textarea><small>Saved on this device automatically.</small></details>`:step===1?`<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>`:`<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`;
+        root.innerHTML=`<div class="nl-wrap nl-devotion">${head(esc(p.title),`Day ${planDay+1} · ${['Understand','Reflect','Pray','Take the next step'][step+1]}`,`${esc(d.title)} · ${done?'✓ Day completed · Review':'Scripture reading complete'}`)}<div class="nl-dev-steps">${stages.map(([i,label])=>{const complete=done||i===-2||i<entry.maxStep;return `<button data-action="${i===-2?'dev-read':'dev-stage:'+i}" class="${step===i?'active ':''}${complete?'done':''}" ${i>entry.maxStep&&!done?'disabled':''}>${lessonStepIcon(label, complete)}<span>${label}</span></button>`;}).join('')}</div><section class="nl-card ${step===0?'nl-reflect-single':''}">${content}</section><div class="nl-dev-actions">${btn('← Back','dev-back')}${btn(step===-1?'Continue to reflection →':step===0?(q<2?'Next question →':'Continue to prayer →'):step===1?'Continue to encouragement →':done?'Return to plan':'Complete day ✓','dev-next','primary')}</div></div>`;root.scrollTop=0;
     }
     const exportBackup = async () => {
             await save();
             let payload = {
                 format: 'nightlamp-2',
+                readerPosition: ctx.readerPosition?.(),
                 journey: s,
                 styles: await getAll(db, stores().VERSE_STYLES),
                 bookmarks: await getAll(db, stores().BOOKMARKS),
@@ -784,16 +757,38 @@ export async function initJourney(ctx) {
             await saveSetting(db, "last-backup-export", new Date().toISOString());
             document.dispatchEvent(new Event("nl-backup-exported"));
     };
+    // A new devotional day earns a short, theme-aware celebration.
+    function celebrateLessonDay(day) {
+        document.querySelector('.nl-day-celebration')?.remove();
+        const overlay = document.createElement('div');
+        overlay.className = 'nl-day-celebration';
+        overlay.setAttribute('role', 'status');
+        overlay.innerHTML = `<div class="nl-day-celebration-inner">
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+                <circle class="nl-day-ring" cx="80" cy="80" r="58"/>
+                <path class="nl-day-seal" d="M132.20,80.00 L132.07,81.36 L131.70,82.71 L131.10,84.02 L130.32,85.29 L129.40,86.50 L128.40,87.67 L127.37,88.78 L126.36,89.86 L125.45,90.91 L124.65,91.96 L124.02,93.04 L123.56,94.15 L123.28,95.32 L123.16,96.57 L123.18,97.89 L123.30,99.28 L123.48,100.74 L123.66,102.25 L123.79,103.78 L123.82,105.30 L123.71,106.78 L123.42,108.20 L122.93,109.50 L122.23,110.68 L121.33,111.71 L120.23,112.58 L118.98,113.29 L117.60,113.86 L116.14,114.30 L114.65,114.65 L113.16,114.94 L111.72,115.23 L110.35,115.54 L109.09,115.93 L107.95,116.42 L106.92,117.05 L106.00,117.83 L105.18,118.77 L104.42,119.85 L103.70,121.05 L102.99,122.33 L102.25,123.66 L101.45,124.97 L100.58,126.23 L99.62,127.36 L98.55,128.33 L97.39,129.10 L96.13,129.65 L94.79,129.95 L93.40,130.01 L91.97,129.85 L90.52,129.49 L89.08,128.99 L87.67,128.40 L86.29,127.76 L84.95,127.14 L83.67,126.59 L82.42,126.17 L81.20,125.89 L80.00,125.80 L78.80,125.89 L77.58,126.17 L76.33,126.59 L75.05,127.14 L73.71,127.76 L72.33,128.40 L70.92,128.99 L69.48,129.49 L68.03,129.85 L66.60,130.01 L65.21,129.95 L63.87,129.65 L62.61,129.10 L61.45,128.33 L60.38,127.36 L59.42,126.23 L58.55,124.97 L57.75,123.66 L57.01,122.33 L56.30,121.05 L55.58,119.85 L54.82,118.77 L54.00,117.83 L53.08,117.05 L52.05,116.42 L50.91,115.93 L49.65,115.54 L48.28,115.23 L46.84,114.94 L45.35,114.65 L43.86,114.30 L42.40,113.86 L41.02,113.29 L39.77,112.58 L38.67,111.71 L37.77,110.68 L37.07,109.50 L36.58,108.20 L36.29,106.78 L36.18,105.30 L36.21,103.78 L36.34,102.25 L36.52,100.74 L36.70,99.28 L36.82,97.89 L36.84,96.57 L36.72,95.32 L36.44,94.15 L35.98,93.04 L35.35,91.96 L34.55,90.91 L33.64,89.86 L32.63,88.78 L31.60,87.67 L30.60,86.50 L29.68,85.29 L28.90,84.02 L28.30,82.71 L27.93,81.36 L27.80,80.00 L27.93,78.64 L28.30,77.29 L28.90,75.98 L29.68,74.71 L30.60,73.50 L31.60,72.33 L32.63,71.22 L33.64,70.14 L34.55,69.09 L35.35,68.04 L35.98,66.96 L36.44,65.85 L36.72,64.68 L36.84,63.43 L36.82,62.11 L36.70,60.72 L36.52,59.26 L36.34,57.75 L36.21,56.22 L36.18,54.70 L36.29,53.22 L36.58,51.80 L37.07,50.50 L37.77,49.32 L38.67,48.29 L39.77,47.42 L41.02,46.71 L42.40,46.14 L43.86,45.70 L45.35,45.35 L46.84,45.06 L48.28,44.77 L49.65,44.46 L50.91,44.07 L52.05,43.58 L53.08,42.95 L54.00,42.17 L54.82,41.23 L55.58,40.15 L56.30,38.95 L57.01,37.67 L57.75,36.34 L58.55,35.03 L59.42,33.77 L60.38,32.64 L61.45,31.67 L62.61,30.90 L63.87,30.35 L65.21,30.05 L66.60,29.99 L68.03,30.15 L69.48,30.51 L70.92,31.01 L72.33,31.60 L73.71,32.24 L75.05,32.86 L76.33,33.41 L77.58,33.83 L78.80,34.11 L80.00,34.20 L81.20,34.11 L82.42,33.83 L83.67,33.41 L84.95,32.86 L86.29,32.24 L87.67,31.60 L89.08,31.01 L90.52,30.51 L91.97,30.15 L93.40,29.99 L94.79,30.05 L96.13,30.35 L97.39,30.90 L98.55,31.67 L99.62,32.64 L100.58,33.77 L101.45,35.03 L102.25,36.34 L102.99,37.67 L103.70,38.95 L104.42,40.15 L105.18,41.23 L106.00,42.17 L106.92,42.95 L107.95,43.58 L109.09,44.07 L110.35,44.46 L111.72,44.77 L113.16,45.06 L114.65,45.35 L116.14,45.70 L117.60,46.14 L118.98,46.71 L120.23,47.42 L121.33,48.29 L122.23,49.32 L122.93,50.50 L123.42,51.80 L123.71,53.22 L123.82,54.70 L123.79,56.22 L123.66,57.75 L123.48,59.26 L123.30,60.72 L123.18,62.11 L123.16,63.43 L123.28,64.68 L123.56,65.85 L124.02,66.96 L124.65,68.04 L125.45,69.09 L126.36,70.14 L127.37,71.22 L128.40,72.33 L129.40,73.50 L130.32,74.71 L131.10,75.98 L131.70,77.29 L132.07,78.64Z"/>
+                <path class="nl-day-check" d="M56 80l16 16 32-34"/>
+                ${[[25,33],[133,28],[142,100],[31,126],[112,122]].map(([x,y],i)=>`<path class="nl-day-spark" style="--spark-delay:${i*90}ms" d="M${x} ${y-8}l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5Z"/>`).join('')}
+            </svg>
+            <strong>Day ${day} completed!</strong>
+            <span>Keep walking in the Word.</span>
+        </div>`;
+        document.body.append(overlay);
+        playCompletionSound();
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => overlay.remove(), reduced ? 1800 : 4833);
+    }
+
+    window.testLessonDay = (day = 1) => celebrateLessonDay(Math.max(1, Math.floor(Number(day) || 1)));
+
     async function action(a, wordIndex=null) {
-        if (a === 'mark-plan-read') {
-            markPlanRead();
-            return;
-        }
+        if(a==='lesson-back'){const p=plans.find(x=>x.id===planId);if(pos>0){pos--;scroll();}else{show('plans');renderLessonIntro(p);}return;}
         if (a === 'back-plan') {
             show('plans');
             return;
         }
         if (a.startsWith('resume:')) {
+            if (isComingSoon(a.slice(7))) { notice('Coming Soon'); return; }
             planId = a.slice(7);
             let p = plans.find(x => x.id === planId);
             let i = nextDay(p);
@@ -804,16 +799,18 @@ export async function initJourney(ctx) {
                 show('plans');
             return;
         }
-        if(a==='dev-read'){const p=plans.find(x=>x.id===planId);setQueue('plan',p.days[planDay]);return;}
-        if(a.startsWith('dev-stage:')){const entry=s.plans[planId].devotions[planDay];const target=+a.split(':')[1];if(target>(entry.maxStep||0)&&!s.plans[planId].done.includes(planDay))return;devotionalStep=target;entry.step=devotionalStep;save();renderDevotion();return;}
+        if(a==='dev-read'){const p=plans.find(x=>x.id===planId);if(p&&dayAllowed(p,planDay))setQueue('plan',p.days[planDay],0);return;}
+        if(a.startsWith('dev-stage:')){const entry=s.plans[planId].devotions[planDay];const target=+a.split(':')[1];if(target>(entry.maxStep??-1)&&!s.plans[planId].done.includes(planDay))return;devotionalStep=target;entry.step=devotionalStep;save();renderDevotion();return;}
         if (a === 'dev-back' || a === 'dev-next') {
             let p = plans.find(x => x.id === planId), st = s.plans[planId];
-            if (!p || !st || planProgress(p, planDay).n !== p.days[planDay].length)
+            if (!p || !st || !dayAllowed(p,planDay) || planProgress(p, planDay).n !== p.days[planDay].length)
                 return;
             let entry = st.devotions[planDay];
             entry.question ??= 0;
             if (a === 'dev-back') {
-                if (devotionalStep === 0)
+                if(devotionalStep===-1||(devotionalStep===0&&entry.question===0&&!p.lessons[planDay].understanding)){setQueue('plan',p.days[planDay],p.days[planDay].length-1);return;}
+                if(devotionalStep===0&&entry.question===0)devotionalStep=-1;
+                else if (devotionalStep === 0)
                     entry.question = Math.max(0, entry.question - 1);
                 else {
                     devotionalStep--;
@@ -832,14 +829,15 @@ export async function initJourney(ctx) {
                     st.done.push(planDay);
                 if (p.title === 'Wisdom for Everyday Life' && st.done.length === p.days.length && date() <= shift(st.started, 30))
                     s.special.wisdom = true;
+                const completedDay = planDay + 1;
+                celebrateLessonDay(completedDay);
                 unlock();
                 await save();
                 show('plans');
-                notice('Day completed. Keep walking in the Word!');
                 return;
             }
             st.devotions[planDay].step = devotionalStep;
-            entry.maxStep=Math.max(entry.maxStep||0,devotionalStep);
+            entry.maxStep=Math.max(entry.maxStep??-1,devotionalStep);
             save();
             renderDevotion();
             return;
@@ -950,6 +948,7 @@ export async function initJourney(ctx) {
             return;
         }
         if (a.startsWith('plan:')) {
+            if (isComingSoon(a.split(':')[1])) { notice('Coming Soon'); return; }
             planId = a.split(':')[1];
             show('plans');
             return;
@@ -960,50 +959,28 @@ export async function initJourney(ctx) {
             return;
         }
         if (a === 'start-plan') {
+            if (isComingSoon(planId)) { notice('Coming Soon'); return; }
             s.plans[planId] ??= { started: date(), done: [], read: {} };
             unlock();
             save();
             renderPlans();
             return;
         }
-        if (a.startsWith('day:')) {
-            let p = plans.find(x => x.id === planId);
-            s.plans[planId] ??= { started: date(), done: [], read: {} };
-            planDay = +a.split(':')[1];
-            let st = s.plans[planId];
-            st.read ??= {};
-            unlock();
-            save();
-            let first = p.days[planDay].findIndex(r => !st.read[`${planDay}|${r}`]);
-            if (first < 0 || st.done.includes(planDay)) {
-                devotionalStep = st.devotions?.[planDay]?.step || 0;
-                show('plans');
-                renderDevotion();
-            }
-            else
-                setQueue('plan', p.days[planDay], Math.max(0, first));
-            return;
+        if(a.startsWith('day:')){
+            const p=plans.find(x=>x.id===planId),i=Number(a.split(':')[1]);if(!p||!dayAllowed(p,i)){notice('Complete the previous lesson first.');return;}
+            const st=s.plans[planId]??={started:date(),done:[],read:{}};st.read??={};planDay=i;const e=lessonEntry(),first=p.days[i].findIndex(r=>!st.read[`${i}|${r}`]);unlock();save();
+            if(e.location==='intro'||(!e.location&&first===0&&!st.done.includes(i)&&p.lessons[i].introduction&&!p.days[i].some(r=>st.read[`${i}|${r}`]))){show('plans');renderLessonIntro(p);}
+            else if(e.location==='read'){setQueue('plan',p.days[i],Math.max(0,Number(e.verse)||0));}
+            else if(first<0||st.done.includes(i)){devotionalStep=e.location==='dev'||e.maxStep!==undefined?e.step??0:p.lessons[i].understanding?-1:0;show('plans');renderDevotion();}
+            else setQueue('plan',p.days[i],Math.max(0,first));return;
         }
-        if (a === 'finish-day') {
-            let p = plans.find(x => x.id === planId), st = s.plans[planId];
-            let first = p.days[planDay].findIndex(r => !st.read[`${planDay}|${r}`]);
-            if (first >= 0 && !st.done.includes(planDay)) {
-                if (first === pos) {
-                    notice('Read this verse, then tap Mark verse as read.');
-                    return;
-                }
-                pos = first;
-                scroll();
-                notice('Continuing with the next unread verse.');
-                return;
-            }
-            devotionalStep = st.devotions?.[planDay]?.step || 0;
-            show('plans');
-            renderDevotion();
-            return;
+        if(a==='lesson-read'){const p=plans.find(x=>x.id===planId);if(dayAllowed(p,planDay))setQueue('plan',p.days[planDay],0);return;}
+        if(a==='finish-day'){
+            const p=plans.find(x=>x.id===planId);if(page!=='scroll'||mode!=='plan'||!p||!dayAllowed(p,planDay)||pos!==queue.length-1||planProgress(p,planDay).n!==p.days[planDay].length)return;
+            devotionalStep=p.lessons[planDay].understanding?-1:0;show('plans');renderDevotion();return;
         }
         if (a === 'reset-prefs') {
-            s.prefs = { ...defaults, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume };
+            s.prefs = { ...defaults, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume, completionSound: s.prefs.completionSound, completionVolume: s.prefs.completionVolume };
             save();
             settings();
             return;
@@ -1091,8 +1068,7 @@ export async function initJourney(ctx) {
         if (p === 'scroll')
             resumeMode(s.lastScrollMode || 'sequential').catch(console.error);
         else {
-            if (p === 'plans')
-                planId = null;
+            if (p === 'plans' && page==='plans' && !lessonView) planId = null;
             show(p);
         }
     });
@@ -1114,6 +1090,7 @@ export async function initJourney(ctx) {
         if (['size', 'bibleSize'].includes(e.target.dataset.pref))
             changePref(e.target);
         if (e.target.dataset.pref === 'achievementVolume') $('nl-achievement-volume').textContent = `${e.target.value}%`;
+        if (e.target.dataset.pref === 'completionVolume') $('nl-completion-volume').textContent = `${e.target.value}%`;
     });
     const onChange = async (e) => {
         let el = e.target;
@@ -1172,6 +1149,7 @@ export async function initJourney(ctx) {
                 await save();
                 await refreshStudy();
                 settings();
+                if(o.readerPosition)await ctx.restoreReaderPosition?.(o.readerPosition);
                 notice('Backup restored');
             }
             catch (err) {
@@ -1185,6 +1163,7 @@ export async function initJourney(ctx) {
         if (['size', 'bibleSize'].includes(e.target.dataset.pref))
             changePref(e.target);
         if (e.target.dataset.pref === 'achievementVolume') $('nl-achievement-volume').textContent = `${e.target.value}%`;
+        if (e.target.dataset.pref === 'completionVolume') $('nl-completion-volume').textContent = `${e.target.value}%`;
     });
     $('nl-settings-content').addEventListener('click', e => {
         let a = e.target.closest('[data-action]')?.dataset.action;

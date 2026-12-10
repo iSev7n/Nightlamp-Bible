@@ -21,3 +21,13 @@ test('pointer lifecycle: tracks, cancels, commits once, respects dialog and disp
  emit('pointerdown',400,1310);emit('pointermove',200,1320);emit('lostpointercapture',200,1321,stage);await tick();assert.deepEqual(commits,[1]);
  allow=false;emit('pointerdown',400,1400);emit('pointermove',100,1500);emit('pointerup',100,1600);await tick();assert.deepEqual(commits,[1]);dispose();assert.equal(handlers.size,0);
 });
+
+test('invalidated Firefox pointer release still settles and commits final boundary once',async()=>{
+ const {attachScrollGesture}=await import('../js/scroll-gesture.js');
+ globalThis.ResizeObserver=class{observe(){}disconnect(){}};globalThis.matchMedia=()=>({matches:true});
+ const classes=new Set(),handlers=new Map(),card={offsetHeight:200,style:{}},edges=[];
+ const stage={clientHeight:600,firstElementChild:card,classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k),add:(...ks)=>ks.forEach(k=>classes.add(k)),remove:(...ks)=>ks.forEach(k=>classes.delete(k))},addEventListener:(k,f)=>handlers.set(k,f),removeEventListener:k=>handlers.delete(k),setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){throw new DOMException('Invalid pointer id','NotFoundError');}};
+ const dispose=attachScrollGesture(stage,{previews:new Map(),canMove:()=>false,commit:()=>assert.fail('unexpected commit'),boundary:d=>edges.push(d),allowed:()=>true});
+ const emit=(name,y,t)=>handlers.get(name)?.({pointerId:1,isPrimary:true,button:0,clientX:10,clientY:y,timeStamp:t,target:{closest:()=>null},cancelable:true,preventDefault(){}});
+ emit('pointerdown',400,0);emit('pointermove',200,100);emit('pointerup',200,120);emit('pointerup',200,121);await new Promise(r=>setTimeout(r,10));assert.deepEqual(edges,[1]);assert.equal(classes.has('nl-drag-active'),false);dispose();
+});

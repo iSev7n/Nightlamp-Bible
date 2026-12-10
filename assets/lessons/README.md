@@ -1,0 +1,1 @@
+Place optional daily lesson WebP artwork here. Use a landscape image, ideally 960 × 540 pixels, and set the lesson artwork field to assets/lessons/<filename>.webp. Blank uses the plan cover. Rebuild the catalog after changes.

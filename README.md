@@ -413,3 +413,89 @@ KJV-derived speech projections embedded in the existing NIV, ESV, NLT, NASB and 
 - Ignore descendant lost-pointer-capture events when touch capture transfers from a word to the scroll stage; still cancel when the stage itself loses capture.
 - Match the touch policy of Scripture words to the fluid paging stage; preserve native scrolling for long verses and stationary long-press word study.
 - No database changes.
+
+### v2.6.14 — Reading Continuity
+
+- Bible Reader remembers the last visible verse and its scroll offset independently of Salvation Scroll and Plans.
+- Restores the location when returning to Bible, restarting, or switching translations; explicit navigation still takes priority.
+- Includes reader position in backups; older backups remain supported. No database schema changes.
+
+### v2.7.0 — Guided Bible Study Foundation
+
+- All 40 existing plans (1,052 lessons) now have individually editable source JSON files under `data/plans/`. Existing IDs, day order, and Scripture are unchanged.
+- `data/plans.json` is a generated, offline-cached runtime catalog. Build with `node tools/plan-library.mjs`.
+- Local Plan Creator: run `node tools/plan-creator.mjs`, open `http://127.0.0.1:8765/`. Edit and preview lessons, save to source, automatically rebuild, or publish new plan drafts with new IDs. Published day structure is protected.
+- Optional pre-reading introduction and Scripture explanation before the first reflection question. Finding Peace day 1 demonstrates the new format; remaining lessons retain their migrated text pending editorial revision.
+- Existing progress and reflection storage are unchanged. See [Plan Creator guide](tools/PLAN-CREATOR.md) for workflow and cache refresh instructions.
+
+### v2.7.1 — Devotional Experience Refinement
+
+- Daily Plan Scripture uses swipe navigation and the existing automatic reading timer; manual read and continue-reading controls are removed. The final verse offers a continuation only when all verses are read. Back steps through Scripture to the introduction.
+- Dedicated Understanding screen (when content is supplied), optional Key Truth, uniform stage indicators and bottom back navigation. Previously completed stages remain reviewable. Plans tab returns to the plan overview, then library.
+- Future days require all preceding days to be completed; previously completed days remain reviewable. No calendar-day waiting period. Lesson location and verse index are stored with existing devotional progress.
+- All seven Finding Peace lessons have newly authored devotional drafts; existing Scripture and day boundaries are unchanged. Other plans retain their previous content. Plan Creator supports optional `keyTruth`.
+- Red-letter rendering uses the existing translation-specific annotations and appearance setting; plan action icons remain visible. Browser/device validation remains required.
+
+### v2.7.2 — Lesson navigation hotfix
+- Handle invalidated pointer capture during swipe cleanup.
+- Allow a final upward swipe to advance only when all required verses are read.
+- Remove nested borders from lesson progress labels and improve active-state contrast.
+- No changes to plan content or saved data schema.
+
+### v2.7.3 — Devotional artwork and visual polish
+- Restores SVG stage icons with existing completion check marks.
+- Introduction screens display the plan cover by default; optional lesson-specific WebP artwork is editable in Plan Creator. No new unique images are bundled.
+- Put a local image in `assets/lessons/`, set the lesson `artwork` field to its relative path, and rebuild the catalog. Custom artwork is included in the offline release cache. Bump the release version when deploying new content.
+- Existing lesson text, Scripture order and progress storage are unchanged.
+
+### v2.7.4 — Daily completion celebration
+- New daily devotional completions display a theme-aware SVG seal with an upright check, slow rotation, sparkles and a downward exit. Existing completed days do not replay it. Reduced-motion preferences show a static confirmation. No new assets or storage changes.
+
+### v2.7.5 — Daily completion audio and devotional editorial batch
+- Bundles `assets/audio/daycomplete.mp3` and extends the completion celebration to 4.833 seconds. Separate completion sound and volume preferences (enabled, 80% by default) in Daily Goals & Notifications. Completion audio takes priority over achievement audio; new achievement notifications wait until the celebration finishes. Reduced-motion mode keeps the short static confirmation. Browser autoplay restrictions may require a prior tap.
+- `testLessonDay(1)` in the developer console previews the celebration and audio without modifying reading progress. Wait at least 5.5 seconds between theme tests.
+- First editorial batch: 49 of the first 72 lessons are complete drafts (7 Finding Peace retained, 7 Walking with Jesus, 7 Overcoming Fear, 14 Dealing with Anxiety, 14 Hope Through Depression). Remaining Walking with Jesus days 8–30 retain legacy content. Drafts have not received independent theological or clinical review. Devotionals are not a substitute for mental health care.
+- All published plan IDs, day order and Scripture references are retained. Previously saved reflection answers remain stored by question index, so answers from older editions may no longer match the revised prompts; export a backup before updating. No database schema change. Existing plan artwork fallback is retained; no new daily images in this release.
+- Validation: 31 Node test suites/subtests passed, including mocked completion audio routing; actual mobile/Firefox playback and visual timing require device testing.
+
+### v2.7.6 — Update reliability and devotional expansion
+
+- Update banner now shows saving, activation, reload and retry feedback. Installation rechecks a missing waiting worker and verifies the controlling worker's version before reloading, including when another tab activates it first. No personal storage is cleared.
+- Finished Walking with Jesus (days 8–30) and drafted all 14 Finding Your Purpose lessons. First six plans now have complete editorial drafts (86 of 1,052 lessons). Original plan IDs, day order and Scripture assignments remain unchanged. Existing saved reflection answers are retained and may refer to earlier prompts.
+- Individual lesson artwork remains optional with existing plan-cover fallback; no new image assets in this release.
+- Validation: 33 automated tests passed, including controller-version polling and timeout tests. Real Firefox/mobile service-worker upgrades still require testing. The first upgrade from an older release runs the older updater; if necessary, use the existing safe updater at `update.html` after exporting a backup and closing other Nightlamp windows.
+
+### v2.7.8
+- Redesigned all 38 lessons in plans 7–10 as editorial drafts, preserving published Scripture sequences and IDs.
+- Retained the v2.7.7 update mechanism; version identifiers advanced.
+
+### v2.7.9 — Devotional depth, batch 1
+- Expanded ten existing drafts: Finding Peace days 1–7 and Walking with Jesus days 1–3. See `tools/DEVOTIONAL-EDITORIAL.md`. All Scripture assignments and IDs preserved; existing answers may correspond to older prompts. No independent review yet.
+- No updater behavior or storage changes; version identifiers advanced.
+
+### v2.7.10 — Devotional depth, batch 2
+- Expanded Walking with Jesus days 4–13; 20 cumulative expanded drafts. Preserved Scripture, IDs, other lessons, updater behavior and storage. Existing reflection answers may correspond to older prompts. No independent editorial review yet.
+
+### v2.7.11 — Devotional depth, batch 3
+
+Expanded Walking with Jesus days 14–23 to the editorial depth standard (30 cumulative expanded drafts). Preserved published Scripture sequences and IDs. No functional changes to the updater or database. Expanded drafts remain pending independent editorial review.
+
+### v2.7.12 — Devotional depth, batch 4
+
+Expanded Walking with Jesus days 24–30 and Overcoming Fear days 1–3. Forty cumulative expanded drafts; original Scripture assignments and lesson IDs preserved.
+
+### v2.7.13 — Devotional depth, batch 5
+
+Expanded Overcoming Fear days 4–7 and Dealing with Anxiety days 1–6 (50 cumulative). Two substantial Understanding the Message paragraphs per new lesson. Scripture assignments and IDs unchanged. Editorial drafts pending independent review.
+
+### v2.7.14 — Coming Soon plans
+
+New Testament in 90 Days and The Bible in One Year remain visible in Discover but cannot be started or resumed. Existing progress is retained. Prioritize the other 38 plans, starting with shorter plans. No devotional content changes in this release.
+
+### v2.7.15 — Devotional expansion
+
+Completed Dealing with Anxiety (days 7–14) and Learning to Forgive (days 1–7), bringing the expanded draft total to 65. Retains the Coming Soon locks and all published Scripture sequences.
+
+### v2.7.16
+- Expanded all seven lessons in Overcoming Anger and Waiting on God; 79 cumulative expanded drafts.
+- Preserved original Scripture assignments, plan locks, and updater logic.

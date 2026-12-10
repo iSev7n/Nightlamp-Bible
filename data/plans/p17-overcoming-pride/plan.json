@@ -1,0 +1,17 @@
+{
+  "id": "p17",
+  "title": "Overcoming Pride",
+  "category": "Growth",
+  "description": "",
+  "artwork": "assets/plans/p17.webp",
+  "revision": 1,
+  "days": [
+    "day-01.json",
+    "day-02.json",
+    "day-03.json",
+    "day-04.json",
+    "day-05.json",
+    "day-06.json",
+    "day-07.json"
+  ]
+}

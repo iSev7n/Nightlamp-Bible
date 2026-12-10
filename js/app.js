@@ -1,3 +1,4 @@
+import { normalizeReaderPosition, readReaderPosition, writeReaderPosition, visibleReaderPosition, restoreReaderPosition } from './reader-position.js';
 import { setupUpdates } from './updates.js';
 import { audio, audioDefaults, setupAudio } from './audio.js';
 import { setupSettingsMenu, showSettingsPage } from './settings-menu.js';
@@ -351,7 +352,36 @@ function hlLabel(color) {
  * 6) MAIN TABS
  * ============================================================================= */
 
+let readerPosition = null, readerLoading = false, readerRequest = 0;
+function readerVisible(){return document.body.classList.contains('nl-bible') && !$('panelReader')?.hidden;}
+function persistReaderPosition(position){
+  readerPosition=position;
+  try {writeReaderPosition(localStorage,position);} catch {}
+}
+function captureReaderPosition(){
+  if(readerLoading || !readerVisible())return readerPosition;
+  const position=visibleReaderPosition($('verses'),state.book,state.chapter);
+  if(position)persistReaderPosition(position);
+  return readerPosition;
+}
+function applyReaderPosition(){
+  if(readerLoading || !readerVisible() || !readerPosition)return;
+  restoreReaderPosition($('verses'),readerPosition);
+}
+function setupReaderPosition(){
+  $('verses')?.addEventListener('scroll',captureReaderPosition,{passive:true});
+  window.addEventListener('pagehide',captureReaderPosition);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)captureReaderPosition();});
+}
+async function importReaderPosition(value){
+  const position=normalizeReaderPosition(value,CHAPTER_COUNTS);
+  if(!position)return;
+  persistReaderPosition(position);
+  await openChapter(position.book,position.chapter,false,position);
+}
+
 function setMainTab(name) {
+  if(name!=="reader")captureReaderPosition();
   if(name!=="reader")audio.stop();
   const r = name === "reader";
   const n = name === "notes";
@@ -380,6 +410,7 @@ function setMainTab(name) {
   if (b && $("bookmarksListMain")) renderVerseBookmarksOnlyInto($("bookmarksListMain"));
   if (h) { populateHighlightFilterUI(); renderHighlightsOnlyInto($("highlightsListMain")); }
   if (s) mountStudyPage();
+  if (r) applyReaderPosition();
 }
 
 function wireMainTabs() {
@@ -698,6 +729,7 @@ function setTranslationHint() {
 }
 
 async function setTranslation(t) {
+  const position=captureReaderPosition();
   audio.stop();
   await ensureTranslationImported(t);
   state.translation = t;
@@ -712,7 +744,7 @@ async function setTranslation(t) {
   setTranslationHint();
 
   await updateBottomBarForTranslation();
-  await openChapter(state.book, state.chapter);
+  await openChapter(state.book, state.chapter,false,position);
   journey?.translationChanged();
   if (!$("panelStudy").hidden) { $("studyLibraryMain").dataset.reference = ""; mountStudyPage(); }
   if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain"));
@@ -855,12 +887,16 @@ function storeForSearch(translationId) {
   return translationStore(translationId) || stores().KJV_VERSES;
 }
 
-async function openChapter(book, chapter, keepAudio=false) {
+async function openChapter(book, chapter, keepAudio=false, resume=null) {
+  const request=++readerRequest;
+  readerLoading=true;
+  const position=resume?.book===book && resume?.chapter===chapter ? resume : {book,chapter,verse:1,offset:0,updatedAt:new Date().toISOString()};
   if(!keepAudio)audio.stop();
   journey?.resetReader();
   state.book = book;
   state.chapter = chapter;
 
+  populateChapters();
   if ($("bookSelect")) $("bookSelect").value = book;
   if ($("topBookSelect")) $("topBookSelect").value = book;
   if ($("chapterSelect")) $("chapterSelect").value = String(chapter);
@@ -887,6 +923,8 @@ async function openChapter(book, chapter, keepAudio=false) {
           : await getChapterNIV(state.db, book, chapter, NIV_CONFIG);
     }
   } catch {
+    if(request!==readerRequest)return;
+    readerLoading=false;
     if ($("verses")) {
       $("verses").innerHTML =
         `<div class="hint">Could not load chapter. ${navigator.onLine ? "Check translation import/settings." : "You are offline."}</div>`;
@@ -894,7 +932,9 @@ async function openChapter(book, chapter, keepAudio=false) {
     return;
   }
 
+  if(request!==readerRequest)return;
   if (!verses.length) {
+    readerLoading=false;
     if ($("verses")) $("verses").innerHTML = `<div class="hint">No verses available for this chapter.</div>`;
     setVerseDropdownOptions(1);
     return;
@@ -903,7 +943,9 @@ async function openChapter(book, chapter, keepAudio=false) {
   const maxVerse = verses[verses.length - 1]?.verse || verses.length || 1;
   setVerseDropdownOptions(maxVerse);
 
-  state.stylesMap = await getStylesForChapter(state.db, state.translation, book, chapter);
+  const stylesMap = await getStylesForChapter(state.db, state.translation, book, chapter);
+  if(request!==readerRequest)return;
+  state.stylesMap=stylesMap;
 
   const merged = verses.map(v => ({
     ...v,
@@ -921,6 +963,13 @@ async function openChapter(book, chapter, keepAudio=false) {
     });
   }
 
+  persistReaderPosition(position);
+  readerLoading=false;
+  if(readerVisible()){
+    versesEl.scrollTop=0;
+    if(resume)applyReaderPosition();
+    captureReaderPosition();
+  }
   syncToolbarActiveStates();
 }
 
@@ -1034,7 +1083,7 @@ function setupGoButton() {
     if (verse) {
       selectVerse(verse);
       const el = document.querySelector(`[data-key="${state.selectedKey}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el) el.scrollIntoView({ behavior: "auto", block: "center" });
     }
   };
 
@@ -1248,7 +1297,7 @@ function openDiveDeeperForSelected(){
           if (vv) {
             selectVerse(vv);
             const el = document.querySelector(`[data-key="${state.selectedKey}"]`);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (el) el.scrollIntoView({ behavior: "auto", block: "center" });
           }
         });
 
@@ -1490,6 +1539,8 @@ async function refreshNotesListInto(targetEl) {
       const vv = state.verses.find((x) => x.verse === n.verse);
       if (!vv) { toast("This verse is not available in the selected translation."); return; }
       selectVerse(vv);
+      $("verses").querySelector(`[data-key="${n.book}|${n.chapter}|${n.verse}"]`)?.scrollIntoView({block:"center",behavior:"auto"});
+      captureReaderPosition();
       openNoteModalForSelected();
     });
 
@@ -1826,14 +1877,17 @@ async function init() {
 
   await updateBottomBarForTranslation();
 
-  await openChapter(state.book, state.chapter);
+  try {readerPosition=readReaderPosition(localStorage,CHAPTER_COUNTS);} catch {}
+  if(readerPosition){state.book=readerPosition.book;state.chapter=readerPosition.chapter;}
+  setupReaderPosition();
+  await openChapter(state.book, state.chapter,false,readerPosition);
 
   try {
-    journey = await initJourney({db:state.db, refresh:async()=>{ await openChapter(state.book,state.chapter); if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain")); if (!$("panelBookmarks").hidden) await renderVerseBookmarksOnlyInto($("bookmarksListMain")); if (!$("panelHighlights").hidden) await renderHighlightsOnlyInto($("highlightsListMain")); }, reloadNoteTypes, reloadHighlightPreferences:async()=>{await loadHighlightLabels();populateHighlightLabelsUI();populateHighlightFilterUI();}, noteTypeOptions:()=>[...noteTypes,{id:'uncategorized',label:'Uncategorized'}], translation:()=>state.translation, open:async (b,c,v)=>{setMainTab("reader");state.book=b;populateChapters();await openChapter(b,c);let row=state.verses.find(x=>x.verse===v);if(row){selectVerse(row);document.querySelector(`[data-key="${b}|${c}|${v}"]`)?.scrollIntoView({block:"center"});}}});
+    journey = await initJourney({db:state.db, beforeLeaveBible:captureReaderPosition, readerPosition: captureReaderPosition, restoreReaderPosition:importReaderPosition, refresh:async()=>{ await openChapter(readerPosition?.book||state.book,readerPosition?.chapter||state.chapter,false,readerPosition); if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain")); if (!$("panelBookmarks").hidden) await renderVerseBookmarksOnlyInto($("bookmarksListMain")); if (!$("panelHighlights").hidden) await renderHighlightsOnlyInto($("highlightsListMain")); }, reloadNoteTypes, reloadHighlightPreferences:async()=>{await loadHighlightLabels();populateHighlightLabelsUI();populateHighlightFilterUI();}, noteTypeOptions:()=>[...noteTypes,{id:'uncategorized',label:'Uncategorized'}], translation:()=>state.translation, open:async (b,c,v)=>{setMainTab("reader");state.book=b;populateChapters();await openChapter(b,c);let row=state.verses.find(x=>x.verse===v);if(row){selectVerse(row);document.querySelector(`[data-key="${b}|${c}|${v}"]`)?.scrollIntoView({block:"center"});}}});
     $("nl-nav").hidden=false;
   } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
 
-  setupUpdates(updateRegistration, {flush:()=>journey?.flush(), backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")});
+  setupUpdates(updateRegistration, {flush:()=>{captureReaderPosition();return journey?.flush();}, backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")});
   window.addEventListener("resize", () => {
     if (!isMobileLayout()) {
       document.body.classList.remove("sidebar-drawer-open");

@@ -18,6 +18,8 @@ let context, buffers = new Map(), activeSound, activeMedia;
 const soundUrl = file => new URL(`../assets/audio/${file}`, import.meta.url);
 const warnSound = error => console.warn("Nightlamp achievement audio:", error);
 let soundGeneration = 0;
+let completionUntil = 0;
+let completionActive = false;
 let soundSetup = false;
 function getBuffer(file) {
     if (!buffers.has(file)) {
@@ -40,7 +42,7 @@ export function setupAchievementSounds(getPrefs) {
             if (!AudioContext) return;
             context ||= new AudioContext();
             if (context.state !== 'running') context.resume().catch(warnSound);
-            for (const file of soundFiles) getBuffer(file).catch(warnSound);
+            for (const file of [...soundFiles, 'daycomplete.mp3']) getBuffer(file).catch(warnSound);
         } catch (error) { warnSound(error); }
     };
     document.addEventListener('pointerup', prime, {capture:true, passive:true});
@@ -48,14 +50,17 @@ export function setupAchievementSounds(getPrefs) {
     document.addEventListener('click', prime, {capture:true, passive:true});
     globalThis.addEventListener('pagehide', stopAchievementSound);
 }
-export function stopAchievementSound() {
+export function stopAchievementSound(options = {}) {
+    if (options.achievementOnly && completionActive) return;
     soundGeneration++;
     if (activeSound) { try { activeSound.stop(); } catch {} activeSound = null; }
     if (activeMedia) { activeMedia.pause(); activeMedia = null; }
 }
 function soundVolume(generation) {
     const prefs = soundPrefs();
-    if (generation !== soundGeneration || prefs.achievementSound === false || prefs.animations === false) return 0;
+    if (generation !== soundGeneration) return 0;
+    if (completionActive) return prefs.completionSound === false ? 0 : Math.max(0, Math.min(100, Number(prefs.completionVolume ?? 80) || 0)) / 100;
+    if (prefs.achievementSound === false || prefs.animations === false) return 0;
     return Math.max(0, Math.min(100, Number(prefs.achievementVolume ?? 80) || 0)) / 100;
 }
 async function playMedia(file, generation) {
@@ -72,10 +77,8 @@ async function playMedia(file, generation) {
         if (generation === soundGeneration) { activeMedia = null; warnSound(error); }
     }
 }
-async function playAchievementSound(rarity) {
-    stopAchievementSound();
+async function playSound(file) {
     const generation = soundGeneration;
-    const file = achievementSoundFile(rarity);
     if (!soundVolume(generation)) return;
     // Use Web Audio when primed; otherwise try ordinary media playback.
     // A browser may permit one path but not the other.
@@ -98,6 +101,26 @@ async function playAchievementSound(rarity) {
     await playMedia(file, generation);
 }
 
+export function playCompletionSound() {
+    stopAchievementSound();
+    completionActive = true;
+    completionUntil = Date.now() + 5000;
+    const generation = soundGeneration;
+    void playSound('daycomplete.mp3');
+    setTimeout(() => {
+        if (generation === soundGeneration) stopAchievementSound();
+        if (Date.now() >= completionUntil) completionActive = false;
+    }, 5000);
+}
+export function stopCompletionSound() {
+    if (completionActive) stopAchievementSound();
+}
+async function playAchievementSound(rarity) {
+    if (Date.now() < completionUntil) return;
+    completionActive = false;
+    stopAchievementSound();
+    await playSound(achievementSoundFile(rarity));
+}
 
 export function toast(message = '') {
     const text = String(message || '').trim();
@@ -124,6 +147,7 @@ export function achievementToast(achievement) {
 }
 
 function playNext() {
+    if (Date.now() < completionUntil) { playing = true; setTimeout(playNext, completionUntil - Date.now() + 20); return; }
     const next = pending.shift();
     if (!next) { playing = false; return; }
     playing = true;
@@ -144,7 +168,7 @@ function playNext() {
     host.classList.add('achievement-toast');
     void playAchievementSound(next.rarity);
     setTimeout(() => {
-        stopAchievementSound();
+        if (!completionActive) stopAchievementSound();
         host.classList.remove('achievement-toast');
         host.replaceChildren();
         setTimeout(playNext, 180);

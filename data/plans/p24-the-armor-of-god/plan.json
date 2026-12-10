@@ -1,0 +1,17 @@
+{
+  "id": "p24",
+  "title": "The Armor of God",
+  "category": "Faith",
+  "description": "",
+  "artwork": "assets/plans/p24.webp",
+  "revision": 1,
+  "days": [
+    "day-01.json",
+    "day-02.json",
+    "day-03.json",
+    "day-04.json",
+    "day-05.json",
+    "day-06.json",
+    "day-07.json"
+  ]
+}

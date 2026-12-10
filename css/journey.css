@@ -488,7 +488,7 @@ body.sidebar-drawer-open::before{display:none!important}
 
 .nl-dev-steps{display:flex;gap:6px;flex-wrap:wrap}
 
-.nl-dev-steps span{font-size:12px;border:1px solid var(--nl-border);border-radius:20px;padding:8px 10px;color:var(--nl-muted)}
+.nl-dev-steps span{display:block;font:inherit;color:inherit;border:0;padding:0;background:none;border-radius:0;line-height:1.2}
 
 .nl-dev-steps .active{background:var(--nl-gold);color:#211b2e;font-weight:700}
 
@@ -1054,3 +1054,86 @@ body.sidebar-drawer-open::before{display:none!important}
 
 /* A word-started drag uses the same touch policy as the page. Long verses keep native pan-y. */
 .nl-stage.nl-drag-ready .nl-scripture,.nl-stage.nl-drag-ready .nl-word-text,.nl-stage.nl-drag-ready .ws-marked-word{touch-action:none}
+
+.nl-lesson-text{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+.nl-lesson-understanding{margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--nl-border, #8885)}
+
+/* 2.7.1: consistent lesson navigation */
+.nl-dev-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.nl-dev-steps button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:3px 0;border-radius:10px;font-size:clamp(9px,2.5vw,12px);min-width:0}
+.nl-dev-steps button.active.done{color:#211b2e}
+.nl-plan-reading .nl-actions{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+.nl-plan-controls{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:6px;width:100%}
+.nl-plan-controls .nl-back-icon{grid-column:1;grid-row:1}
+:root[data-nl-theme] #nl-page .nl-plan-controls .primary{grid-column:2;min-height:44px;font-size:14px;padding:8px 12px}
+.nl-plan-controls [hidden]{display:none!important}
+#nl-unread-hint{grid-column:2;text-align:center;font-size:11px}
+
+/* 2.7.2: one border per lesson stage, inherited label contrast. */
+.nl-dev-steps button{box-sizing:border-box;width:100%;height:52px;min-width:0;min-height:0;padding:4px 1px;gap:4px;line-height:1.2;white-space:nowrap}
+.nl-dev-steps button span:first-child{font-size:14px;line-height:16px}
+.nl-dev-steps button.active,.nl-dev-steps button.active.done{color:#211b2e}
+:root[data-nl-theme=light] .nl-dev-steps button.active,:root[data-nl-theme=sepia] .nl-dev-steps button.active{color:#fff}
+.nl-dev-steps button:disabled{opacity:.65}
+
+
+/* v2.7.3: lesson progress icons and introduction artwork */
+.nl-dev-steps button { height: 60px; gap: 5px; }
+.nl-dev-steps .nl-dev-step-icon {
+    display: block;
+    width: 20px; height: 20px;
+    min-width: 20px; min-height: 20px;
+    flex-shrink: 0;
+    color: inherit;
+    background: none; border: none; padding: 0; margin: 0;
+}
+.nl-dev-steps button > span {
+    font-size: clamp(9px, 2.5vw, 12px);
+    line-height: 1.2;
+    color: inherit; border: none; background: none; padding: 0;
+}
+.nl-lesson-art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin: 0 0 16px;
+}
+.nl-lesson-art[hidden] { display: none; }
+
+
+/* Daily devotional completion: isolated from achievement notifications. */
+.nl-day-celebration {
+    --seal: #d5b477; --seal-ink: #30210d; --spark: #ffe7a1;
+    position: fixed; inset: 45px 0 66px; z-index: 110;
+    display: grid; place-items: center; pointer-events: none;
+    background: color-mix(in srgb, var(--nl-bg) 76%, transparent);
+    animation: nl-day-overlay 4.833s both;
+}
+[data-nl-theme="nightlamp"] .nl-day-celebration { --seal:#d5b3ff; --seal-ink:#25183e; --spark:#f6e2ff; }
+[data-nl-theme="forest"] .nl-day-celebration { --seal:#a8dfad; --seal-ink:#163b28; --spark:#f6df96; }
+[data-nl-theme="dark"] .nl-day-celebration { --seal:#a9c8ff; --seal-ink:#17263d; --spark:#e3edff; }
+[data-nl-theme="light"] .nl-day-celebration { --seal:#7046bd; --seal-ink:#fff; --spark:#9b69e3; }
+[data-nl-theme="sepia"] .nl-day-celebration { --seal:#946423; --seal-ink:#fff8e6; --spark:#a9752a; }
+.nl-day-celebration-inner { text-align:center; color:var(--nl-text); display:grid; justify-items:center; gap:8px; animation:nl-day-pop 4.833s both; }
+.nl-day-celebration-inner svg { width:min(230px,65vw); height:auto; overflow:visible; }
+.nl-day-celebration-inner strong { font-size:25px; }
+.nl-day-celebration-inner span { font-size:14px; color:var(--nl-muted); }
+.nl-day-seal { fill:var(--seal); transform-origin:80px 80px; animation:nl-day-spin 3.8s ease-out both; }
+.nl-day-check { fill:none; stroke:var(--seal-ink); stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
+.nl-day-ring { fill:none; stroke:var(--seal); stroke-width:1.5; transform-origin:80px 80px; animation:nl-day-ring 1.15s .45s both; }
+.nl-day-spark { fill:var(--spark); transform-box:fill-box; transform-origin:center; animation:nl-day-spark 2.8s calc(.65s + var(--spark-delay)) both; }
+@keyframes nl-day-overlay { 0%,100%{opacity:0} 12%,82%{opacity:1} }
+@keyframes nl-day-pop { 0%{opacity:0;transform:translateY(100px) scale(.65)} 18%{opacity:1;transform:translateY(-8px) scale(1.04)} 30%,78%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(120px) scale(.8)} }
+@keyframes nl-day-spin { from{transform:rotate(-25deg)} to{transform:rotate(95deg)} }
+@keyframes nl-day-ring { 0%{opacity:0;transform:scale(.85)} 20%{opacity:.85} 100%{opacity:0;transform:scale(1.4)} }
+@keyframes nl-day-spark { 0%,100%{opacity:0;transform:scale(.2)} 25%,65%{opacity:1;transform:scale(1)} 45%{opacity:.55;transform:scale(.7)} }
+@media(prefers-reduced-motion:reduce) {
+    .nl-day-celebration,.nl-day-celebration-inner,.nl-day-seal { animation:none; }
+    .nl-day-ring,.nl-day-spark { display:none; }
+}
+
+#nl-page .nl-plan-cover .nl-coming-soon{display:inline-flex;align-items:center;justify-content:center;gap:6px;opacity:1;cursor:not-allowed;color:#fff;background:#161222c9;border-color:#ffffff55}
+#nl-page .nl-coming-soon svg{flex:none}
