@@ -450,7 +450,13 @@ body.sidebar-drawer-open::before{display:none!important}
 
 .nl-calendar .heat4{background:color-mix(in srgb,var(--nl-gold) 75%,var(--nl-border))}
 
-.nl-calendar .goal-done{background:var(--nl-gold)}
+#nl-page .nl-calendar button.goal-done{background:#f4c34f;color:#39280c;box-shadow:inset 0 0 0 1px #a87619;font:700 clamp(10px,3vw,16px)/1 system-ui;display:grid;place-items:center}
+body.nl-bible:not(.nl-quiet) #verses .verse.nl-read-today .verse-num{
+  --read-tint:color-mix(in srgb,var(--nl-gold) 55%,var(--nl-border));
+  background:color-mix(in srgb,var(--read-tint) 25%,var(--nl-bg));
+  border-color:transparent;
+  color:var(--nl-text);
+}
 
 .nl-swipe-hint{color:var(--nl-muted);font-size:12px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:4px}
 
@@ -998,6 +1004,7 @@ body.sidebar-drawer-open::before{display:none!important}
 :root[data-nl-theme] #nl-page .nl-scroll .nl-actions{flex-wrap:wrap;gap:5px}
 :root[data-nl-theme] #panelReader .chapnav .nav-right{flex-wrap:wrap;gap:5px}
 .nl-study-stamp{display:block;font-size:.75rem;opacity:.75;margin:.4rem 0;overflow-wrap:anywhere}
+.nl-study-hint svg{display:inline-block;vertical-align:middle;width:16px;height:16px;stroke:currentColor;color:var(--nl-text)}
 .nl-dev-steps button{font:inherit;font-size:12px;border:1px solid var(--nl-border);border-radius:20px;padding:8px 10px;color:var(--nl-muted);background:transparent;cursor:pointer}
 .nl-dev-steps button.active{background:var(--nl-gold);color:#211b2e;font-weight:700}
 .nl-dev-steps button.done{color:var(--nl-gold)}
@@ -1137,3 +1144,74 @@ body.sidebar-drawer-open::before{display:none!important}
 
 #nl-page .nl-plan-cover .nl-coming-soon{display:inline-flex;align-items:center;justify-content:center;gap:6px;opacity:1;cursor:not-allowed;color:#fff;background:#161222c9;border-color:#ffffff55}
 #nl-page .nl-coming-soon svg{flex:none}
+
+/* Quiet Place is a dedicated presentation of the shared, saved Bible text. */
+#nl-quiet-settings{display:none}
+body.nl-quiet .titlebar,body.nl-quiet #nl-nav,body.nl-quiet .tabbar,body.nl-quiet .statusbar,body.nl-quiet #nl-notice,body.nl-quiet #toastHost,body.nl-quiet #nl-audio-player,body.nl-quiet .nl-day-celebration{display:none!important}
+body.nl-quiet.nl-bible .workbench{height:100dvh!important;grid-template-columns:minmax(0,1fr)}
+body.nl-quiet .editor{width:100%;max-width:880px;margin:auto;border:0}
+body.nl-quiet .topselectors{border:0;background:none;padding-top:max(12px,env(safe-area-inset-top));gap:6px}
+body.nl-quiet .chapnav{border:0;background:none}
+body.nl-quiet .nav-right{width:100%;justify-content:flex-end}
+body.nl-quiet .nav-right>button:not(#verseBookmarkBtn):not(#nl-quiet-settings){display:none!important}
+body.nl-quiet #nl-quiet-settings{display:inline-flex}
+body.nl-quiet #verses{padding:12px clamp(12px,4vw,40px) max(30px,env(safe-area-inset-bottom));font-family:var(--verse-font,Georgia);line-height:1.85}
+body.nl-quiet .verse-badge-note,body.nl-quiet-no-numbers.nl-quiet .verse-num{display:none!important}
+body.nl-quiet .verse{border:0}
+body.nl-quiet #nl-settings-menu [data-settings-page='goals'],body.nl-quiet #nl-settings-menu [data-settings-page='audio'],body.nl-quiet #nl-settings-menu [data-settings-page='study']{display:none}
+:root[data-nl-theme] .nl-hero{background-image:linear-gradient(0deg,#15121ff5 0%,#15121f88 48%,#15121f18 100%),var(--journey-image,url('../assets/hero.webp'))}
+
+/* Settings: a compact directory, calm detail pages, and native accessible switches. */
+#settingsModal .overlay-card{width:min(580px,calc(100vw - 24px))!important;max-height:calc(100dvh - 32px);border-radius:22px;overflow:hidden;box-shadow:0 24px 80px #0006}
+#settingsModal .overlay-head{padding:16px 20px;border-bottom:1px solid var(--nl-border);flex-shrink:0}
+#settingsModal .overlay-title{font-size:20px;font-weight:650;letter-spacing:-.025em}
+#settingsModal .overlay-body{padding:18px 20px 24px;background:var(--nl-bg);overflow-y:auto;min-height:0}
+#nl-settings-menu{display:block}
+#settingsModal .nl-settings-intro{margin:0 0 24px;color:var(--nl-muted);font-size:14px;line-height:1.5}
+#settingsModal .nl-settings-group{margin:0 0 22px}
+#settingsModal .nl-settings-group:last-child{margin-bottom:0}
+#settingsModal .nl-settings-group h2{font:600 10px/1.4 system-ui;letter-spacing:.14em;color:var(--nl-muted);margin:0 0 9px 5px}
+#settingsModal .nl-settings-links{border:1px solid var(--nl-border);border-radius:16px;background:var(--nl-panel);overflow:hidden}
+#settingsModal .nl-settings-link{border:0;border-radius:0;padding:14px;gap:12px;background:transparent;min-height:72px}
+#settingsModal .nl-settings-link+.nl-settings-link{border-top:1px solid var(--nl-border)}
+#settingsModal .nl-settings-link:hover{background:color-mix(in srgb,var(--nl-text) 4%,transparent)}
+#settingsModal .nl-settings-link:focus-visible{outline:2px solid var(--nl-gold);outline-offset:-3px}
+#settingsModal .nl-settings-symbol{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--nl-gold) 12%,transparent)}
+#settingsModal .nl-settings-link-copy{flex:1;min-width:0}
+#settingsModal .nl-settings-link-copy strong{font-size:14px;line-height:1.4;font-weight:600}
+#settingsModal .nl-settings-link-copy small{font-size:12px;line-height:1.45;margin-top:3px}
+#settingsModal .nl-settings-chevron{width:16px;height:16px;color:var(--nl-muted);flex:none}
+#settingsModal .nl-settings-badge{font-size:11px;line-height:1.4;padding:4px 8px;background:color-mix(in srgb,var(--nl-gold) 12%,transparent);color:var(--nl-gold);border-radius:20px}
+#settingsModal .nl-card,#settingsModal .overlay-body>.panel{box-shadow:none;padding:18px;margin:0 0 14px;border:1px solid var(--nl-border);border-radius:16px;background:var(--nl-panel)}
+#settingsModal .nl-card h2{font-size:16px;font-weight:600;letter-spacing:-.015em;margin:0 0 16px}
+#settingsModal .nl-settings label{margin:0;padding:14px 0;gap:12px;font-size:14px;line-height:1.5}
+#settingsModal .nl-settings label+label{border-top:1px solid var(--nl-border)}
+#settingsModal .nl-setting-copy{flex:1;min-width:0}
+#settingsModal .nl-setting-copy strong{display:block;font-size:14px;font-weight:500;line-height:1.4}
+#settingsModal .nl-setting-copy small{display:block;font-size:12px;line-height:1.55;margin-top:4px;max-width:36ch}
+#settingsModal label.nl-switch-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer}
+#settingsModal input.nl-switch{appearance:none;-webkit-appearance:none;box-sizing:border-box;position:relative;display:block;order:2;flex:0 0 44px;width:44px;height:26px;min-width:44px;margin:0;border:1px solid var(--nl-muted);border-radius:999px;background:color-mix(in srgb,var(--nl-muted) 23%,var(--nl-bg));cursor:pointer;transition:background .18s,border-color .18s}
+#settingsModal input.nl-switch::before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--nl-text);box-shadow:0 1px 3px #0003;transition:transform .18s,background .18s}
+#settingsModal input.nl-switch:checked{background:var(--nl-gold);border-color:var(--nl-gold)}
+#settingsModal input.nl-switch:checked::before{transform:translateX(18px);background:var(--nl-bg)}
+#settingsModal input.nl-switch:focus-visible{outline:2px solid var(--nl-gold);outline-offset:4px}
+#settingsModal input.nl-switch:disabled{opacity:.45;cursor:not-allowed}
+#settingsModal .nl-settings input[type=number]{width:82px;text-align:center;font-weight:600}
+#settingsModal .nl-settings select{max-width:65%;min-width:0}
+#settingsModal .nl-settings output{color:var(--nl-gold);font-size:12px;font-variant-numeric:tabular-nums;margin-left:auto}
+#settingsModal .nl-settings input[type=range]{margin:4px 0 0;height:24px}
+#settingsModal .nl-settings-footnote{font-size:12px;line-height:1.6;color:var(--nl-muted);margin:6px 0 12px}
+#settingsModal .nl-settings-kicker{color:var(--nl-gold);font-size:10px;letter-spacing:.12em;font-weight:600;margin-bottom:16px}
+#settingsModal .nl-quiet-feature h2{font:26px/1.25 Georgia,serif;margin-bottom:12px}
+#settingsModal .nl-quiet-feature>p{font-size:13px;line-height:1.7}
+#settingsModal .nl-quiet-feature .nl-switch-row{border-top:1px solid var(--nl-border)}
+#settingsModal details>summary{font-size:14px;line-height:1.5;padding:2px 0;cursor:pointer}
+#settingsModal details[open]>summary{margin-bottom:16px}
+#settingsModal .nl-settings .nl-muted{font-size:13px;line-height:1.6}
+#settingsModal #nl-preview{border-radius:12px;margin:12px 0;background:var(--nl-bg);border:1px solid var(--nl-border)}
+#settingsModal #nl-preview .nl-scripture{font-size:20px;line-height:1.5}
+#settingsModal #nl-preview small{font:9px/1.4 system-ui;letter-spacing:.14em;color:var(--nl-muted)}
+#settingsModal .nl-bible-preview{font-size:var(--reader-font-size);margin:2px 0 10px}
+@media(max-width:420px){#settingsModal .overlay-head{padding:14px}#settingsModal .overlay-body{padding:16px 12px}#settingsModal .nl-card{padding:15px}#settingsModal .nl-settings-link{padding:12px;gap:10px}#settingsModal .nl-settings-symbol{width:32px;height:32px;flex-basis:32px}}
+@media(prefers-reduced-motion:reduce){#settingsModal input.nl-switch,#settingsModal input.nl-switch::before{transition:none}}
+@media(forced-colors:active){#settingsModal input.nl-switch{forced-color-adjust:none;background:Canvas;border-color:ButtonText}#settingsModal input.nl-switch::before{background:ButtonText}#settingsModal input.nl-switch:checked{background:Highlight}#settingsModal input.nl-switch:checked::before{background:HighlightText}}

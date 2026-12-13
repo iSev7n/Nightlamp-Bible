@@ -496,6 +496,11 @@ New Testament in 90 Days and The Bible in One Year remain visible in Discover bu
 
 Completed Dealing with Anxiety (days 7–14) and Learning to Forgive (days 1–7), bringing the expanded draft total to 65. Retains the Coming Soon locks and all published Scripture sequences.
 
-### v2.7.16
-- Expanded all seven lessons in Overcoming Anger and Waiting on God; 79 cumulative expanded drafts.
-- Preserved original Scripture assignments, plan locks, and updater logic.
+
+### v2.7.16 — Reading rhythm and Quiet Place
+
+- Daily goals now celebrate once when newly completed (default 10 distinct verses), with an optional animation and completion sound.
+- Bible and Scroll contribute to the same Journey totals. Visible Bible reading continues to count time after the visible verses qualify. Foreground, visibility, inactivity, and scrolling checks guard the reading clock; one Bible verse qualifies at a time. This is an estimate of active reading, not eye tracking.
+- Quiet Place under Settings → Reading Appearance removes app navigation and pauses analytics and celebrations. It retains chapter navigation, shared highlighting/saving, and Settings. Its verse numbers can be toggled independently.
+- Continue Your Journey rotates 30 bundled starter images by local calendar date; replace the WebP files in assets/journey.
+- Existing totals and saved study data are preserved; prior time that was not recorded cannot be reconstructed.

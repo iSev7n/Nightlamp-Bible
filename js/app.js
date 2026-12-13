@@ -2,7 +2,7 @@ import { normalizeReaderPosition, readReaderPosition, writeReaderPosition, visib
 import { setupUpdates } from './updates.js';
 import { audio, audioDefaults, setupAudio } from './audio.js';
 import { setupSettingsMenu, showSettingsPage } from './settings-menu.js';
-import { timestampLabel, shareVerse, speakVerse } from './refinement.js';
+import { timestampLabel, highlightDate, shareVerse, speakVerse } from './refinement.js';
 import {openStudyLibrary, setupStudyLibrary, renderPassageNotes} from "./study-library.js";
 import { setupCredits } from './source-credits.js';
 import { setupOriginalLanguage, openOriginalStudio } from './original-language.js';
@@ -1477,7 +1477,7 @@ function setupVerseToolbar() {
     const choice=await chooseHighlight();if(choice===null||state.selected!==v||state.translation!==translation)return;
     if(choice==='words')await editSelectedWords();else {await upsertSelectedStyle({color:choice});toast(choice==='none'?'Highlight removed':'Verse highlighted');}
   });
-  $('verses')?.addEventListener('word-study-longpress',async e=>{const {verse,index}=e.detail;if(state.selectedKey!==`${verse.book}|${verse.chapter}|${verse.verse}`)selectVerse(verse);await editSelectedWords(index);});
+  $('verses')?.addEventListener('word-study-longpress',async e=>{if(document.body.classList.contains('nl-quiet'))return;const {verse,index}=e.detail;if(state.selectedKey!==`${verse.book}|${verse.chapter}|${verse.verse}`)selectVerse(verse);await editSelectedWords(index);});
 
   on("noteBtn", "click", openNoteModalForSelected);
   on("verseHelpBtn", "click", openDiveDeeperForSelected);
@@ -1489,6 +1489,19 @@ function setupVerseToolbar() {
 /* =============================================================================
  * 22) NOTES LIST (Notes tab)
  * ============================================================================= */
+
+function showStudyHint(target,items,buttonId,filtered=false){
+  const hint=document.createElement('div');
+  hint.className='hint nl-study-hint';
+  const button=$(buttonId);
+  const symbol=button.querySelector('svg').cloneNode(true);
+  symbol.removeAttribute('aria-hidden');
+  symbol.setAttribute('role','img');
+  symbol.setAttribute('aria-label',button.title.split(' selected')[0].split(' (')[0]);
+  hint.append(filtered ? `No ${items} match this filter.` : `No ${items} yet. Select a verse and tap `);
+  if(!filtered)hint.append(symbol,'.');
+  target.replaceChildren(hint);
+}
 
 async function refreshNotesListInto(targetEl) {
   if (!targetEl) return;
@@ -1507,7 +1520,7 @@ async function refreshNotesListInto(targetEl) {
   targetEl.innerHTML = "";
 
   if (!shown.length) {
-    targetEl.innerHTML = `<div class="hint">No notes yet. Select a verse and click 📝.</div>`;
+    showStudyHint(targetEl,'notes','noteBtn',all.length>0);
     return;
   }
 
@@ -1631,12 +1644,12 @@ async function renderVerseBookmarksOnlyInto(targetEl) {
   const items = await listAllStyles(state.db, state.translation);
   const filtered = items
     .filter((s) => !!s.bookmarked)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    .sort((a, b) => (b.savedCreatedAt || 0) - (a.savedCreatedAt || 0));
 
   targetEl.innerHTML = "";
 
   if (!filtered.length) {
-    targetEl.innerHTML = `<div class="hint">No saved verses yet.</div>`;
+    showStudyHint(targetEl,'saved verses','verseBookmarkBtn');
     return;
   }
 
@@ -1680,16 +1693,17 @@ async function renderHighlightsOnlyInto(targetEl) {
   const items = await listAllStyles(state.db, state.translation);
 
   let filtered = items.filter((s) => (s.color && s.color !== "none") || highlightColorsFor(s,state.translation).length);
+  const hasHighlights=filtered.length>0;
   if (state.highlightFilter && state.highlightFilter !== "all") {
     filtered = filtered.filter((s) => String(s.color).toLowerCase() === state.highlightFilter || highlightColorsFor(s,state.translation).includes(state.highlightFilter));
   }
 
-  filtered = filtered.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  filtered.sort((a,b)=>(highlightDate(b,state.translation)||0)-(highlightDate(a,state.translation)||0));
 
   targetEl.innerHTML = "";
 
   if (!filtered.length) {
-    targetEl.innerHTML = `<div class="hint">No highlights yet.</div>`;
+    showStudyHint(targetEl,'highlights','highlightBtn',hasHighlights);
     return;
   }
 
@@ -1706,6 +1720,10 @@ async function renderHighlightsOnlyInto(targetEl) {
     const wordColors=highlightColorsFor(s,state.translation);
     sub.textContent = [s.color && s.color!=="none" ? `Verse: ${hlLabel(s.color)}` : "", wordColors.length ? `Words (${state.translation}): ${wordColors.map(hlLabel).join(", ")}` : ""].filter(Boolean).join(" · ");
 
+    const stamp=document.createElement('small');
+    stamp.className='nl-study-stamp';
+    stamp.textContent=timestampLabel(s,'highlight',state.translation);
+    sub.append(stamp);
     const actions = document.createElement("div");
     actions.className = "list-actions";
 

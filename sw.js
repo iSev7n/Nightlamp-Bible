@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.7.16";
+const VERSION = "2.7.18";
 const PREFIX = `nightlamp-app:${self.registration.scope}:`;
 const CACHE_NAME = PREFIX + VERSION;
 
@@ -14,11 +14,14 @@ const PRECACHE = [
   "./css/theme.css",
   "./css/journey.css",
   "./js/journey.js",
+  "./js/reading-session.js",
+  ...Array.from({length:30},(_,i)=>`./assets/journey/day-${String(i+1).padStart(2,'0')}.webp`),
   "./js/plan-availability.js",
   "./js/scroll-gesture.js",
   "./js/refinement.js",
   "./js/audio.js",
   "./js/settings-menu.js",
+  "./js/settings-layout.js",
   "./js/notifications.js",
   "./data/canon.json",
   "./data/plans.json",

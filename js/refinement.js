@@ -2,14 +2,33 @@ import { audio } from './audio.js';
 import { TRANSLATIONS } from './translations.js';
 export function stampStudy(previous={}, next, now=Date.now()) {
  const out={...next};
- for(const [prefix,active,changed] of [['note',!!next.note?.trim(),['note','noteType','noteFavorite'].some(k=>previous[k]!==next[k])],['saved',!!next.bookmarked,previous.bookmarked!==next.bookmarked]]) {
+ for(const [prefix,active,changed] of [['note',!!next.note?.trim(),previous.note?.trim()!==next.note?.trim()],['saved',!!next.bookmarked,previous.bookmarked!==next.bookmarked]]) {
   const was=prefix==='note'?!!previous.note?.trim():!!previous.bookmarked;
   out[prefix+'CreatedAt']=active?(was?previous[prefix+'CreatedAt']||null:now):null;
   out[prefix+'UpdatedAt']=active?(changed||!was?now:previous[prefix+'UpdatedAt']||null):null;
  }
+ const colored=c=>!!c && c!=='none';
+ const words=r=>Object.values(r?.marks||{}).some(m=>colored(m?.color));
+ out.highlightCreatedAt=colored(next.color)?(colored(previous.color)?previous.highlightCreatedAt||null:now):null;
+ out.wordHighlightDates={};
+ for(const [translation,record] of Object.entries(next.wordStudy||{})){
+  if(words(record))out.wordHighlightDates[translation]=words(previous.wordStudy?.[translation])?previous.wordHighlightDates?.[translation]||null:now;
+ }
  return out;
 }
-export function timestampLabel(row,prefix){const fmt=n=>n?new Date(n).toLocaleString():'Unknown (older entry)';return `Added: ${fmt(row[prefix+'CreatedAt'])} · Updated: ${fmt(row[prefix+'UpdatedAt'])}`;}
+export function highlightDate(row,translation){
+ const dates=[];
+ if(row.color && row.color!=='none')dates.push(row.highlightCreatedAt);
+ if(Object.hasOwn(row.wordHighlightDates||{},translation))dates.push(row.wordHighlightDates[translation]);
+ return dates.length && dates.every(Boolean)?Math.min(...dates):null;
+}
+export function timestampLabel(row,prefix,translation){
+ const fmt=n=>n?new Date(n).toLocaleString():'Unknown (older entry)';
+ if(prefix==='highlight')return 'Highlighted: '+fmt(highlightDate(row,translation));
+ const added=row[prefix+'CreatedAt'],updated=row.noteUpdatedAt;
+ const edited=prefix==='note' && updated && updated>(added||0);
+ return 'Added: '+fmt(added)+(edited?' · Updated: '+fmt(updated):'');
+}
 export function shuffled(refs,read={},random=Math.random){const q=[...refs];for(let i=q.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}return q.filter(r=>!read[r]).concat(q.filter(r=>read[r]));}
 export function countRead(queue,read){return new Set(queue.filter(r=>read[r])).size;}
 export function shareText(v,t){return `${v.text}\n— ${v.book} ${v.chapter}:${v.verse} (${t})`;}

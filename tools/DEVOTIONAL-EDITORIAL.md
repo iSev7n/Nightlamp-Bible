@@ -10,7 +10,6 @@ Work in batches of ten daily lessons, preserving all published IDs and Scripture
 - v2.7.12: Walking with Jesus days 24–30; Overcoming Fear days 1–3 (10 additional lessons; 40 cumulative).
 - v2.7.13: Overcoming Fear days 4–7; Dealing with Anxiety days 1–6 (10 additional lessons; 50 cumulative).
 - v2.7.15: Dealing with Anxiety days 7–14 and Learning to Forgive days 1–7 (15 additional lessons; 65 cumulative; both plans fully expanded).
-- v2.7.16: Overcoming Anger and Waiting on God days 1–7 each (14 additional lessons; 79 cumulative; both plans fully expanded).
 - Next: remaining shorter plans, with order to be selected manually by the user.
 
 Other existing drafts have not yet received this expansion. Existing reflection answers are retained by question index and may no longer correspond to the prompts.

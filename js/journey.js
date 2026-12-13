@@ -1,3 +1,5 @@
+import {renderReadingSettings} from './settings-layout.js';
+import { ReaderPace, ReadingSession, readingSeconds, readingTarget, visibleVerse, dailyArtworkIndex } from './reading-session.js';
 import { isComingSoon, planTabMatches, comingSoonButton } from './plan-availability.js';
 import { attachScrollGesture } from './scroll-gesture.js';
 import { refreshSettingsMenu } from './settings-menu.js';
@@ -67,6 +69,9 @@ function themedInput(title, { message = '', value = '', options = null, confirmO
     });
 }
 const defaults = {
+    quietMode: false,
+    quietNumbers: true,
+    goalCelebration: true,
     redLetters:false,
     ...audioDefaults,
     size: 28,
@@ -278,6 +283,7 @@ export async function initJourney(ctx) {
         };
     }
     function unlock() {
+        if (s.prefs.quietMode) return;
         let x = stats(), fresh = [];
         for (let a of A) {
             if (!s.earned[a.id] && a.metric(x) >= a.target) {
@@ -285,7 +291,7 @@ export async function initJourney(ctx) {
                 fresh.push(a);
             }
         }
-        if (fresh.length && s.prefs.animations)
+        if (fresh.length && s.prefs.animations && !s.prefs.quietMode)
             fresh.forEach(achievementToast);
     }
     async function refreshStudy() {
@@ -296,6 +302,7 @@ export async function initJourney(ctx) {
         save();
     }
     function record(v) {
+        if (s.prefs.quietMode) return;
         let r = key(v);
         if (!refSet.has(r))
             return;
@@ -320,6 +327,7 @@ export async function initJourney(ctx) {
             if (n === 7 && s.best >= 7)
                 s.special.restart = true;
             s.best = Math.max(n, s.best);
+            if (s.prefs.goalCelebration) celebrateLessonDay(n, true);
         }
         if (Object.keys(s.cycle).length === refs.length && !s.cycleComplete) {
             s.rounds++;
@@ -396,6 +404,7 @@ export async function initJourney(ctx) {
     const head = (label, title, sub) => `<div class="nl-eyebrow">${label}</div><h1>${title}</h1><p class="nl-muted">${sub}</p>`;
     let disposeScrollGesture = null;
     function show(p, refresh = true) {
+        if(s.prefs.quietMode) p='bible';
         if(page==='bible' && p!=='bible')ctx.beforeLeaveBible?.();
         disposeScrollGesture?.(); disposeScrollGesture = null;
         if(page!==p)audio.stop();
@@ -433,7 +442,7 @@ export async function initJourney(ctx) {
         root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}<section class="nl-card nl-streak"><div class="nl-eyebrow">YOUR DAILY RHYTHM</div><h2>✦ ${streak()} day streak</h2><p>Personal best · ${s.best} days</p><div class="nl-week">${Array.from({ length: 7 }, (_, i) => {
             let day = shift(date(), i - 6);
             return `<div><small>${new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</small><span class="${s.days[day]?.done ? 'done' : ''}">${s.days[day]?.done ? '✓' : '<i aria-hidden="true"></i>'}</span></div>`;
-        }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
+        }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero" style="--journey-image:url('${esc(new URL(`./assets/journey/day-${String(dailyArtworkIndex()).padStart(2,'0')}.webp`,document.baseURI).href)}')"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
     }
     const dailyRefs = ['Psalms|119|105', 'John|14|27', 'Philippians|4|13', 'Psalms|46|10', 'Matthew|11|28', 'Isaiah|41|10', 'Romans|8|1', 'Proverbs|3|5', 'Psalms|118|24', 'Romans|8|28', 'John|3|16', 'Psalms|23|1', 'James|1|5', 'Hebrews|11|1'];
     function dailyRef() {
@@ -560,7 +569,7 @@ export async function initJourney(ctx) {
                 const text=preview.querySelector('.nl-word-text'),scripture=preview.querySelector('.nl-scripture');renderWordText(text,row.text,style,translation);markSpeech(text,row,translation);scripture.classList.toggle('nl-shared-bold',!!style?.bold);scripture.classList.toggle('nl-shared-underline',!!style?.underline);for(const color of WORD_COLORS)scripture.classList.toggle('nl-whole-'+color,style?.color===color);
             }).catch(console.warn);
         }
-        current = { v, elapsed: 0, required: Math.max(3, Math.min(45, Math.ceil(v.text.split(/\s+/).length / 4))), counted: mode === 'plan' ? !!(s.plans[planId]?.done?.includes(planDay)||s.plans[planId]?.read?.[`${planDay}|${r}`]) : !!(mode==='sequential'?s.read[r]:modeState().read[r]) };
+        current = { v, day: date(), credited: false, elapsed: 0, required: readingSeconds(v.text), counted: mode === 'plan' ? !!(s.plans[planId]?.done?.includes(planDay)||s.plans[planId]?.read?.[`${planDay}|${r}`]) : !!(mode==='sequential'?s.read[r]:modeState().read[r]) };
         if (current.counted)
             $('nl-read-state').textContent = '✓ Read';
         updatePlanProgress();
@@ -604,7 +613,9 @@ export async function initJourney(ctx) {
         let calDays = Array.from({ length: 91 }, (_, i) => shift(date(), i - 90));
         return `<h2>Reading activity</h2><div class="nl-grid two nl-metrics">${tiles.map(([icon, label, value]) => `<section class="nl-card"><span class="nl-metric-icon">${icon}</span><strong>${value}</strong><small>${label}</small></section>`).join('')}</div><section class="nl-card"><div class="nl-line"><b>Verses read</b><div class="nl-ach-tabs">${btn('Week', 'activity:7', activityPeriod === 7 ? 'primary' : '')}${btn('Month', 'activity:30', activityPeriod === 30 ? 'primary' : '')}</div></div><h2>${total.toLocaleString()} <small>verses</small></h2><div class="nl-chart" role="img" aria-label="${days.map((d, i) => d + ': ' + counts[i]).join('; ')}">${counts.map((n, i) => `<div class="nl-chart-col"><span class="nl-chart-bar ${i === counts.length - 1 ? 'today' : ''}" style="height:${(n ? Math.max(1, n / max * 100) : 0)}%" title="${days[i]}: ${n} verses"></span><small>${activityPeriod === 7 ? new Date(days[i] + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }) : i % 5 === 0 ? days[i].slice(-2) : ''}</small></div>`).join('')}</div><small>Daily distinct verses · ${activityPeriod} days</small></section><section class="nl-card"><h3>Scripture calendar</h3><p class="nl-muted">Last 13 weeks · gold marks a completed goal</p><div class="nl-calendar">${calDays.map(d => {
             let n = Object.keys(s.days[d]?.refs || {}).length;
-            return `<button class="heat${n ? Math.min(4, Math.ceil(n / 5)) : 0} ${s.days[d]?.done ? 'goal-done' : ''}" data-action="calendar:${d}" aria-label="${d}: ${n} verses" title="${d}: ${n} verses"></button>`;
+            const done=!!s.days[d]?.done;
+            const label=`${d}: ${n} verses${done?' · Goal met':''}`;
+            return `<button class="heat${n ? Math.min(4, Math.ceil(n / 5)) : 0} ${done ? 'goal-done' : ''}" data-action="calendar:${d}" aria-label="${label}" title="${label}">${done?'✓':''}</button>`;
         }).join('')}</div><div class="nl-line"><small>Less ▪ More</small><small>Gold · goal met</small></div></section>`;
     }
     function journey() {
@@ -635,6 +646,11 @@ export async function initJourney(ctx) {
     }
     function applyAppearance() {
         let p = s.prefs, el = document.documentElement;
+        document.body.classList.toggle('nl-quiet', !!p.quietMode);
+        if (p.quietMode) $('panelReader').querySelector('.nav-right').append(quietSettings);
+        else quietSettings.remove();
+        document.body.classList.toggle('nl-quiet-no-numbers', !p.quietNumbers);
+        if(p.quietMode){stopAchievementSound();stopCompletionSound();audio.stop();document.querySelector('.nl-day-celebration')?.remove();}
         el.dataset.nlTheme = p.theme;
         document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--nl-bg').trim() || '#15121f');
         el.dataset.theme = ['light', 'sepia'].includes(p.theme) ? 'light' : 'dark';
@@ -644,7 +660,7 @@ export async function initJourney(ctx) {
         el.style.setProperty('--verse-align', p.align);
         el.style.removeProperty('--accent');
         el.classList.toggle("nl-red-letters",!!p.redLetters);
-        el.classList.toggle('nl-hide-numbers', !p.numbers);
+        el.classList.toggle('nl-hide-numbers', p.quietMode ? !p.quietNumbers : !p.numbers);
         for (let node of document.querySelectorAll('.nl-scroll')) {
             node.classList.remove('nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark');
             node.classList.add(p.theme);
@@ -674,8 +690,7 @@ export async function initJourney(ctx) {
     }
     function settings() {
         let p = s.prefs;
-        const sel = (k, opts) => `<select data-pref="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        $('nl-settings-content').innerHTML = `<section class="nl-card nl-settings"><h2>Reading appearance</h2><div id="nl-preview" class="nl-scroll ${esc(p.theme)}"><div class="nl-verse"><small>PSALM 119:105 · KJV</small><div class="nl-scripture">Thy word is a lamp unto my feet, and a light unto my path.</div></div></div><label>Scroll font size <output id="nl-size">${p.size}px</output><input type="range" min="16" max="32" value="${p.size}" data-pref="size"></label><label>Bible font size <output id="nl-bible-size">${p.bibleSize}px</output><input type="range" min="12" max="26" value="${p.bibleSize}" data-pref="bibleSize"></label><div id="nl-bible-preview" class="nl-bible-preview">¹ In the beginning God created the heaven and the earth.</div><label><input type="checkbox" data-pref="redLetters" ${p.redLetters?"checked":""}> Words of Jesus in red</label><small>Expanded KJV, KJVA, NIV, ESV, NLT, NASB and CSB coverage. Some speech boundaries remain unverified; other translations have limited or no annotations.</small><label>Theme ${sel('theme', ['nightlamp', 'midnight', 'amoled', 'sepia', 'light', 'forest', 'dark'].map(v => [v, v[0].toUpperCase() + v.slice(1)]))}</label></section><details class="nl-card nl-settings"><summary>Advanced appearance</summary><label>Font ${sel('font', [['Georgia', 'Classic serif'], ['Arial', 'Modern sans-serif'], ['monospace', 'Monospace'], ['Verdana', 'Accessible sans-serif']])}</label><label>Scroll alignment ${sel('align', [['center', 'Centered'], ['left', 'Left']])}</label><label>Animation ${sel('motion', [['instant', 'Instant'], ['smooth', 'Smooth'], ['fade', 'Fade']])}</label><label><input type="checkbox" data-pref="numbers" ${p.numbers ? 'checked' : ''}> Show verse numbers</label><label><input type="checkbox" data-pref="hide" ${p.hide ? 'checked' : ''}> Minimal Scroll controls (dim until interaction)</label>${btn('Reset appearance', 'reset-prefs')}</details><details class="nl-card nl-settings"><summary>Daily goals &amp; notifications</summary><label><input type="checkbox" data-pref="animations" ${p.animations ? 'checked' : ''}> Achievement notifications</label><label><input type="checkbox" data-pref="achievementSound" ${p.achievementSound ? 'checked' : ''}> Achievement sound</label><label>Sound volume <output id="nl-achievement-volume">${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}%</output><input type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${Math.max(0,Math.min(100,Number(p.achievementVolume)||0))}"></label><small>Legendary, Mythic and Eternal achievements use a special sound. Sounds follow achievement notifications and may require a tap to enable audio.</small><label><input type="checkbox" data-pref="completionSound" ${p.completionSound ? 'checked' : ''}> Lesson completion sound</label><label>Completion sound volume <output id="nl-completion-volume">${p.completionVolume}%</output><input type="range" min="0" max="100" step="5" data-pref="completionVolume" value="${p.completionVolume}"></label><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label><small>Goal changes apply tomorrow if today's reading has begun.</small></details><details class="nl-card nl-settings"><summary>Backup &amp; restore</summary>${btn('Export backup', 'export')}<p id="nl-backup-date" class="nl-muted"></p><label>Restore backup<input type="file" id="nl-import" accept="application/json"></label></details>`;
+        $('nl-settings-content').innerHTML = renderReadingSettings(p,esc,btn);
         applyAppearance();
         refreshSettingsMenu();
         document.dispatchEvent(new Event("nl-backup-rendered"));
@@ -702,6 +717,10 @@ export async function initJourney(ctx) {
             $('nl-completion-volume').textContent = `${v}%`;
         }
         s.prefs[k] = v;
+        if(k==='quietMode'){
+            audio.stop();traditional.clear();stopReading();
+            if(v){document.getElementById('tabReader').click();show('bible');}else show('bible',false);
+        }
         if (['completionSound','completionVolume'].includes(k) && !v) stopCompletionSound();
         if ((k === 'achievementSound' || k === 'animations' || k === 'achievementVolume') && !v) stopAchievementSound({ achievementOnly: true });
         applyAppearance();
@@ -758,7 +777,8 @@ export async function initJourney(ctx) {
             document.dispatchEvent(new Event("nl-backup-exported"));
     };
     // A new devotional day earns a short, theme-aware celebration.
-    function celebrateLessonDay(day) {
+    function celebrateLessonDay(day, goal = false) {
+        if(s.prefs.quietMode)return;
         document.querySelector('.nl-day-celebration')?.remove();
         const overlay = document.createElement('div');
         overlay.className = 'nl-day-celebration';
@@ -770,8 +790,8 @@ export async function initJourney(ctx) {
                 <path class="nl-day-check" d="M56 80l16 16 32-34"/>
                 ${[[25,33],[133,28],[142,100],[31,126],[112,122]].map(([x,y],i)=>`<path class="nl-day-spark" style="--spark-delay:${i*90}ms" d="M${x} ${y-8}l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5Z"/>`).join('')}
             </svg>
-            <strong>Day ${day} completed!</strong>
-            <span>Keep walking in the Word.</span>
+            <strong>${goal ? "Today’s goal complete!" : `Day ${day} completed!`}</strong>
+            <span>${goal ? `${today().goal} verses · ${day} day${day===1?'':'s'} of faithful reading` : 'Keep walking in the Word.'}</span>
         </div>`;
         document.body.append(overlay);
         playCompletionSound();
@@ -980,7 +1000,7 @@ export async function initJourney(ctx) {
             devotionalStep=p.lessons[planDay].understanding?-1:0;show('plans');renderDevotion();return;
         }
         if (a === 'reset-prefs') {
-            s.prefs = { ...defaults, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume, completionSound: s.prefs.completionSound, completionVolume: s.prefs.completionVolume };
+            s.prefs = { ...defaults, quietMode:s.prefs.quietMode, quietNumbers:s.prefs.quietNumbers, goalCelebration:s.prefs.goalCelebration, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume, completionSound: s.prefs.completionSound, completionVolume: s.prefs.completionVolume };
             save();
             settings();
             return;
@@ -1149,6 +1169,7 @@ export async function initJourney(ctx) {
                 await save();
                 await refreshStudy();
                 settings();
+                if(s.prefs.quietMode){$('tabReader').click();show('bible');}
                 if(o.readerPosition)await ctx.restoreReaderPosition?.(o.readerPosition);
                 notice('Backup restored');
             }
@@ -1186,60 +1207,71 @@ export async function initJourney(ctx) {
     });
     for (let ev of ['pointerdown', 'wheel', 'touchstart', 'scroll'])
         document.addEventListener(ev, () => lastInput = Date.now(), { passive: true, capture: true });
-    let traditional = new Map();
+    let traditional = new Set(), readerSession = new ReadingSession(), lastTick=Date.now(), lastMotion=0, trackingDay=date(), artworkDay=date();
+    const pace=new ReaderPace();
+    function stopReading(){readerSession.reset();pace.interrupt();}
+    $('verses').addEventListener('click',e=>{
+        const row=e.target.closest('.verse');
+        if(!row || s.prefs.quietMode)return;
+        pace.interrupt();
+        if(readerSession.key!==row.dataset.key)readerSession.reset();
+    },true);
+    for(const event of ['wheel','touchmove','scroll']) document.addEventListener(event,()=>{lastMotion=Date.now();}, {passive:true,capture:true});
+    const addTime=()=>{s.seconds++;today().seconds++;};
+    document.addEventListener('visibilitychange',()=>{stopReading();lastTick=Date.now();if(document.hidden)save();});
+    const quietSettings=document.createElement('button');
+    quietSettings.id='nl-quiet-settings';quietSettings.className='toolbtn reader-icon-action scripture-action';
+    quietSettings.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 3-.5 2.5-2 1.2-2.4-.8-2 3.4 1.9 1.7v2l-1.9 1.7 2 3.4 2.4-.8 2 1.2.5 2.5h5l.5-2.5 2-1.2 2.4.8 2-3.4-1.9-1.7v-2l1.9-1.7-2-3.4-2.4.8-2-1.2-.5-2.5z"/><circle cx="12" cy="12" r="3"/></svg>';
+    quietSettings.setAttribute('aria-label','Settings');quietSettings.title='Settings';
+    quietSettings.onclick=()=>$('settingsBtn').click();
     setInterval(() => {
-        if (document.hidden || document.querySelector('dialog[open]') || !$('settingsModal').hidden || Date.now() - lastInput > 90000)
+        const now=Date.now(), gap=now-lastTick;lastTick=now;
+        if(artworkDay!==date()){artworkDay=date();if(page==='home')home();}
+        if(trackingDay!==date()){trackingDay=date();traditional.clear();stopReading();}
+        if(s.prefs.quietMode || document.hidden || !document.hasFocus() || gap>1500 || document.querySelector('dialog[open],.overlay:not([hidden]),#appDialog:not([hidden]),#noteModal:not([hidden])') || now-lastInput>90000 ){stopReading();return;}
+        if(now-lastMotion<800){
+            if(page==='bible')readerSession.pause(now);
+            else stopReading();
             return;
-        if (page === 'scroll' && current && !$('nl-stage')?.classList.contains('nl-drag-active')) {
-            if(mode==='plan'&&s.plans[planId]?.done?.includes(planDay))return;
-            s.seconds++;
-            today().seconds++;
-            current.elapsed++;
-            if (!current.counted && current.elapsed >= current.required) {
-                current.counted = true;
-                if (mode === 'plan') {
-                    markPlanRead();
-                }
-                else {
-                    modeState().read[queue[pos]]=true; record(current.v); const el=$('nl-position');if(el)el.textContent=`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`;
-                }
-                let el = $('nl-read-state');
-                if (el)
-                    el.textContent = '✓ Read';
-            }
-            else if (current.counted && mode === 'plan' && !s.plans[planId].done.includes(planDay) && !s.plans[planId].read[`${planDay}|${queue[pos]}`]) {
-                markPlanRead();
-            }
         }
-        else if (page === 'bible' && !$('panelReader').hidden && !document.querySelector('#settingsModal:not([hidden]),#appDialog:not([hidden]),#noteModal:not([hidden])')) {
-            let candidates = [...document.querySelectorAll('#verses .verse')].filter(el => {
-                let r = el.getBoundingClientRect();
-                return r.height > 0 && Math.min(r.bottom, innerHeight - 66) - Math.max(r.top, document.querySelector('#verses').getBoundingClientRect().top) >= Math.min(r.height * .65, 150);
-            });
-            let el = candidates.find(e => !traditional.get(e.dataset.key)?.counted);
-            if (el) {
-                s.seconds++;
-                today().seconds++;
-                let k = el.dataset.key, item = traditional.get(k) || { elapsed: 0 };
-                item.elapsed++;
-                traditional.set(k, item);
-                if (item.elapsed >= Math.max(3, Math.min(45, Math.ceil(el.querySelector('.verse-text').textContent.split(/\s+/).length / 4)))) {
-                    item.counted = true;
-                    let [b, c, v] = k.split('|');
-                    record({ book: b, chapter: +c, verse: +v });
-                }
+        if(page==='scroll' && current && !$('nl-stage')?.classList.contains('nl-drag-active')){
+            stopReading();
+            if(current.day!==date()){current.day=date();current.elapsed=0;current.credited=false;}
+            addTime();current.elapsed++;
+            if(!current.credited && current.elapsed>=current.required){
+                current.credited=true;current.counted=true;
+                if(mode==='plan')markPlanRead();
+                else{modeState().read[queue[pos]]=true;record(current.v);const el=$('nl-position');if(el)el.textContent=`${countRead(queue,mode==='sequential'?s.read:modeState().read)} / ${queue.length} read`;}
+                const el=$('nl-read-state');if(el)el.textContent='✓ Read';
             }
-        }
-        if (Date.now() - lastSave > 15000) {
-            lastSave = Date.now();
-            unlock();
-            save();
-        }
-    }, 1000);
+        }else if(page==='bible' && !$('panelReader').hidden){
+            const bounds=$('verses').getBoundingClientRect(), viewport={top:Math.max(0,bounds.top),bottom:Math.min(innerHeight,bounds.bottom)};
+            const candidates=[...document.querySelectorAll('#verses .verse')].filter(el=>visibleVerse(el.getBoundingClientRect(),viewport));
+            pace.observe(candidates,now,lastMotion);
+            if(candidates.length)addTime();
+            const day=today();
+            for(const row of candidates){
+                const ref=row.dataset.key;
+                if(day.refs[ref] && s.translations[ref]?.[ctx.translation()] && s.cycle[ref])traditional.add(ref);
+                row.classList.toggle('nl-read-today',!!day.refs[ref]);
+            }
+            const el=readingTarget(candidates,traditional);
+            if(el && readerSession.tick(el.dataset.key,el.querySelector('.verse-text').textContent,now,pace.wpm)){
+                traditional.add(el.dataset.key);readerSession.reset();
+                const [book,chapter,verse]=el.dataset.key.split('|');record({book,chapter:+chapter,verse:+verse});
+                el.classList.toggle('nl-read-today',!!day.refs[el.dataset.key]);
+                // Start the next visible verse at this boundary, with zero credit.
+                const next=readingTarget(candidates,traditional);
+                if(next)readerSession.tick(next.dataset.key,next.querySelector('.verse-text').textContent,now,pace.wpm);
+            }else if(!el)readerSession.reset();
+        }else stopReading();
+        if(now-lastSave>15000){lastSave=now;unlock();save();}
+    },1000);
     window.addEventListener('pagehide', save);
     await refreshStudy();
     settings();
-    show('home');
+    if(s.prefs.quietMode)$('tabReader').click();
+    show(s.prefs.quietMode?'bible':'home');
     return {
         settings,
         flush: save,
@@ -1260,6 +1292,6 @@ export async function initJourney(ctx) {
             unlock();
             save();
         },
-        resetReader: () => traditional.clear()
+        resetReader: () => {traditional.clear();stopReading();}
     };
 }

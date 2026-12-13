@@ -13,6 +13,12 @@ test('repair success and offline shell lookup',async()=>{const h=harness();await
 
 test('custom lesson artwork is included in offline release cache',async()=>{const h=harness();await h.event('install');const cache=h.storage.get('nightlamp-app:'+h.scope+':'+APP_VERSION);assert.ok(cache.has(h.scope+'assets/lessons/p1-d01.webp'));});
 
+test('all thirty daily backgrounds and the reading clock are cached offline',async()=>{
+ const h=harness();await h.event('install');const cache=h.storage.get('nightlamp-app:'+h.scope+':'+APP_VERSION);
+ assert.ok(cache.has(h.scope+'js/reading-session.js'));
+ for(let day=1;day<=30;day++)assert.ok(cache.has(h.scope+`assets/journey/day-${String(day).padStart(2,'0')}.webp`));
+});
+
 import {waitForController} from '../js/updates.js';
 test('activation waits for new controlling worker even without controllerchange',async()=>{const old={version:'2.7.5'},next={version:APP_VERSION},sw={controller:old};let calls=0;const version=await waitForController(sw,APP_VERSION,{timeout:100,interval:1,request:async w=>{if(++calls===1)sw.controller=next;return {version:w.version};}});assert.equal(version,APP_VERSION);assert.ok(calls>=2);});
 test('already activated worker is accepted and stale worker times out',async()=>{const request=async w=>({version:w.version});assert.equal(await waitForController({controller:{version:APP_VERSION}},APP_VERSION,{timeout:50,interval:1,request}),APP_VERSION);await assert.rejects(waitForController({controller:{version:'2.7.5'}},APP_VERSION,{timeout:10,interval:1,request}),/Activation not confirmed/);});

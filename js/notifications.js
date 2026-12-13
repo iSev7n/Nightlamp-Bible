@@ -58,6 +58,7 @@ export function stopAchievementSound(options = {}) {
 }
 function soundVolume(generation) {
     const prefs = soundPrefs();
+    if(prefs.quietMode)return 0;
     if (generation !== soundGeneration) return 0;
     if (completionActive) return prefs.completionSound === false ? 0 : Math.max(0, Math.min(100, Number(prefs.completionVolume ?? 80) || 0)) / 100;
     if (prefs.achievementSound === false || prefs.animations === false) return 0;
@@ -142,11 +143,13 @@ export function toast(message = '') {
 }
 
 export function achievementToast(achievement) {
+    if(soundPrefs().quietMode)return;
     pending.push({ name: String(achievement.name), rarity: Object.hasOwn(rarityStyles, achievement.rarity) ? achievement.rarity : 'Common' });
     if (!playing) playNext();
 }
 
 function playNext() {
+    if(soundPrefs().quietMode){pending=[];playing=false;return;}
     if (Date.now() < completionUntil) { playing = true; setTimeout(playNext, completionUntil - Date.now() + 20); return; }
     const next = pending.shift();
     if (!next) { playing = false; return; }
