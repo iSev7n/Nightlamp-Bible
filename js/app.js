@@ -704,17 +704,24 @@ async function ensureTranslationImported(translationId) {
   const speechRevision = ["NIV", "ESV", "NLT", "NASB", "CSB"].includes(meta.id) ? 2 : 1;
   const migrationKey = `speechXmlV${speechRevision}:${meta.id}`;
   if (count > 0 && (!annotated || await loadSetting(state.db,migrationKey))) return;
-  dialog?.show({ title: "Importing", message: `Updating ${meta.id} Scripture...` });
+  const loading = $("nl-launch-status");
+  if (loading) loading.textContent = `Preparing ${meta.id} Scripture…`;
+  else dialog?.show({ title: "Importing", message: `Updating ${meta.id} Scripture...` });
   try {
     await importBibleFromXML(meta.xml + (annotated ? `?speech=${speechRevision}` : ""), storeName, n => {
-      toast(`Importing ${meta.id}… ${n.toLocaleString()} verses`);
+      const message = `Importing ${meta.id}… ${n.toLocaleString()} verses`;
+      if (loading) loading.textContent = message;
+      else toast(message);
     });
     if (annotated) await saveSetting(state.db,migrationKey,true);
   } catch(error) {
     if (!count) throw error;
     console.warn("Scripture annotation refresh deferred",error);
     toast("Existing Bible retained. Reconnect to update red letters.");
-  } finally { dialog?.hide(); }
+  } finally {
+    if (loading) loading.textContent = 'Opening Scripture…';
+    else dialog?.hide();
+  }
 }
 
 function setTranslationHint() {
@@ -1393,7 +1400,7 @@ async function editSelectedWords(index=null){
  if(!ensureSelected())return;
  const v=state.selected,translation=state.translation,ref=state.selectedKey;
  if(index!==null){await wordActions(v,translation,index,v.style,async marks=>{if(state.selectedKey!==ref||state.translation!==translation)throw Error('Selection changed');await upsertSelectedStyle({wordStudy:wordStudyPatch(state.selected.style,translation,v.text,marks)});});return;}
- const marks=await editWords(v,v.style,translation);if(marks===null||state.selected!==v||state.translation!==translation)return;
+ const marks=await editWords(v,v.style,translation,null,dialog=>journey?.highlightOpened(v,dialog));if(marks===null||state.selected!==v||state.translation!==translation)return;
  await upsertSelectedStyle({wordStudy:wordStudyPatch(v.style,translation,v.text,marks)});toast('Word formatting saved');
 }
 
@@ -1820,7 +1827,7 @@ function setupQuickActions() {
  * ============================================================================= */
 
 async function init() {
-  const updateRegistration = await registerServiceWorker();
+  const updateRegistration = registerServiceWorker();
   setupInstallButton();
 
   state.db = await openDb();
@@ -1905,7 +1912,7 @@ async function init() {
     $("nl-nav").hidden=false;
   } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
 
-  setupUpdates(updateRegistration, {flush:()=>{captureReaderPosition();return journey?.flush();}, backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")});
+  updateRegistration.then(reg => setupUpdates(reg, {flush:()=>{captureReaderPosition();return journey?.flush();}, backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")})).catch(console.warn);
   window.addEventListener("resize", () => {
     if (!isMobileLayout()) {
       document.body.classList.remove("sidebar-drawer-open");
@@ -1913,6 +1920,16 @@ async function init() {
   });
 }
 
-init();
+init().then(() => {
+  const splash = $("nl-launch");
+  document.body.classList.remove("nl-starting");
+  splash.setAttribute("aria-hidden", "true");
+  splash.classList.add("finished");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) splash.remove();
+  else setTimeout(() => splash.remove(), 200);
+}).catch(error => {
+  console.error("Nightlamp startup failed", error);
+  window.launchError();
+});
 
 setupDesign();

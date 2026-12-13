@@ -96,11 +96,11 @@ export function selectWord(mode, selection, anchor, index) {
   const next=new Set(selection); if(next.has(index))next.delete(index);else next.add(index);
   return {selection:next,anchor:null};
 }
-export function editWords(verse,style,translation,initialIndex=null) {
+export function editWords(verse,style,translation,initialIndex=null,onOpen=null) {
   return new Promise(resolve=>{
     const d=document.createElement('dialog'); d.className='ws-dialog';
-    d.setAttribute('aria-label','Word and phrase formatting');
-    d.innerHTML=`<div class="ws-shell"><header class="ws-head"><div class="nl-dialog-head"><h2>Word &amp; phrase study</h2>${iconButton('close','Close','data-close')}</div><p class="ws-ref"></p><p class="ws-help">Select one word at a time.</p><div class="ws-controls"><button type="button" data-select-mode="single" aria-pressed="true">Single</button><button type="button" data-select-mode="multiple" aria-pressed="false">Multiple</button><button type="button" data-select-mode="phrase" aria-pressed="false">Phrase</button><button type="button" data-all>All</button><button type="button" data-deselect>Deselect</button></div></header><div class="ws-words" tabindex="0" aria-label="Selectable Scripture"></div><footer class="ws-bottom"><div class="ws-controls ws-status"><p class="ws-count" aria-live="polite"></p>${iconButton('undo','Undo','data-undo')}${iconButton('redo','Redo','data-redo')}</div><div class="ws-palette study-swatches"></div><button type="button" data-more>All 15 colors</button><div class="ws-controls">${iconButton('bold','Bold','data-bold')}${iconButton('underline','Underline','data-underline')}${iconButton('close','Clear selected formatting','data-clear')}</div><div class="ws-controls ws-footer"><button type="button" data-cancel>Cancel</button><button type="button" data-save>Save</button></div></footer></div>`;
+    d.setAttribute('aria-label','Word by Word Highlight');
+    d.innerHTML=`<div class="ws-shell"><header class="ws-head"><div class="nl-dialog-head"><h2>Word by Word Highlight</h2>${iconButton('close','Close','data-close')}</div><p class="ws-ref"></p><p class="ws-help">Select one word at a time.</p><div class="ws-controls"><button type="button" data-select-mode="single" aria-pressed="true">Single</button><button type="button" data-select-mode="multiple" aria-pressed="false">Multiple</button><button type="button" data-select-mode="phrase" aria-pressed="false">Phrase</button><button type="button" data-all>All</button><button type="button" data-deselect>Deselect</button></div></header><div class="ws-words" tabindex="0" aria-label="Selectable Scripture"></div><footer class="ws-bottom"><div class="ws-controls ws-status"><p class="ws-count" aria-live="polite"></p>${iconButton('undo','Undo','data-undo')}${iconButton('redo','Redo','data-redo')}</div><div class="ws-palette study-swatches"></div><button type="button" data-more>All 15 colors</button><div class="ws-controls">${iconButton('bold','Bold','data-bold')}${iconButton('underline','Underline','data-underline')}${iconButton('close','Clear selected formatting','data-clear')}</div><div class="ws-controls ws-footer"><button type="button" data-cancel>Cancel</button><button type="button" data-save>Save</button></div></footer></div>`;
     d.querySelector('.ws-ref').textContent=`${verse.book} ${verse.chapter}:${verse.verse} · ${translation} only`;
     let marks=wordMarks(style,translation,verse.text), original=JSON.stringify(marks), selection=new Set(initialIndex===null?[]:[initialIndex]), mode="single", anchor=null, answer=null, expanded=false;
     const past=[],future=[], buttons=[],field=d.querySelector('.ws-words');
@@ -125,6 +125,8 @@ export function editWords(verse,style,translation,initialIndex=null) {
     d.querySelector('[data-close]').onclick=d.querySelector('[data-cancel]').onclick=discard;d.addEventListener('cancel',e=>{e.preventDefault();discard();});
     d.querySelector('[data-save]').onclick=()=>{answer=marks;d.close();};
     d.addEventListener('close',()=>{d.remove();resolve(answer);},{once:true});
-    document.body.append(d);drawPalette();d.showModal();if(initialIndex!==null)buttons[initialIndex]?.scrollIntoView({block:'nearest'});
+    document.body.append(d);drawPalette();d.showModal();
+    onOpen?.(d);
+    if(initialIndex!==null)buttons[initialIndex]?.scrollIntoView({block:'nearest'});
   });
 }

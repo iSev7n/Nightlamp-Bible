@@ -2,6 +2,15 @@
 
 [Back to the reader guide](README.md)
 
+## 2.7.19
+
+- Home and Journey share the orange streak flame. A launch screen covers startup until Home or Quiet Place is ready, with import progress on first use.
+- Updated the Nightlamp logo, app icons and README banner.
+- Opening Word by Word Highlight in Bible marks the selected verse read immediately. Reopening it keeps the same daily count. Quiet Place still pauses tracking.
+- Reading activity uses eight soft-color icons that stay consistent across devices.
+- Journey now shows Plans completed and Chapters read. A chapter counts once across all journeys when every verse has been read.
+- Week and Month charts display daily verse totals above the bars.
+
 ## 2.7.18
 
 - The Bible reader estimates pace from pauses between forward scrolls. It starts at 240 words per minute and can adjust up to 360 during the session. Brief adjustments preserve time on the same verse. A new session starts at the default pace.

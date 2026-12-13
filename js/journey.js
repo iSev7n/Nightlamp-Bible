@@ -161,6 +161,10 @@ function updateActionIcons(style, translation, verse) {
         noteButton.title = active ? 'Edit saved note' : 'Add note';
     }
 }
+const streakColor = '#ffa379';
+function metricIcon(name, color) {
+    return `<span class="nl-metric-icon" style="--metric-color:${color}">${icon(name)}</span>`;
+}
 export async function initJourney(ctx) {
     const { db } = ctx;
     const [canon, plans] = await Promise.all(['canon', 'plans'].map(async (f) => {
@@ -301,7 +305,7 @@ export async function initJourney(ctx) {
         unlock();
         save();
     }
-    function record(v) {
+    function record(v, dialog = null) {
         if (s.prefs.quietMode) return;
         let r = key(v);
         if (!refSet.has(r))
@@ -327,7 +331,12 @@ export async function initJourney(ctx) {
             if (n === 7 && s.best >= 7)
                 s.special.restart = true;
             s.best = Math.max(n, s.best);
-            if (s.prefs.goalCelebration) celebrateLessonDay(n, true);
+            if (s.prefs.goalCelebration) {
+                // A native modal covers the celebration until it closes.
+                const celebrate=()=>celebrateLessonDay(n, true);
+                if(dialog?.open) dialog.addEventListener('close',celebrate,{once:true});
+                else celebrate();
+            }
         }
         if (Object.keys(s.cycle).length === refs.length && !s.cycleComplete) {
             s.rounds++;
@@ -336,6 +345,18 @@ export async function initJourney(ctx) {
         unlock();
         save();
         updateScrollProgress();
+    }
+    function highlightOpened(v, dialog) {
+        if (page !== 'bible' || s.prefs.quietMode || !dialog.open) return;
+        const ref=key(v);
+        if (!refSet.has(ref)) return;
+        stopReading();
+        const day=today();
+        if (!day.refs[ref] || !s.cycle[ref] || !s.translations[ref]?.[ctx.translation()]) record(v, dialog);
+        traditional.add(ref);
+        for (const row of $('verses').querySelectorAll('.verse')) {
+            if (row.dataset.key === ref) row.classList.add('nl-read-today');
+        }
     }
     function planProgress(p, i) {
         let st = s.plans[p.id], d = p.days[i];
@@ -439,7 +460,7 @@ export async function initJourney(ctx) {
     }
     function home() {
         let x = stats(), d = today(), n = Object.keys(d.refs).length, next = A.find(a => a.cat === 'Streaks' && !s.earned[a.id]), active = plans.find(p => !isComingSoon(p) && s.plans[p.id] && s.plans[p.id].done.length < p.days.length);
-        root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}<section class="nl-card nl-streak"><div class="nl-eyebrow">YOUR DAILY RHYTHM</div><h2>✦ ${streak()} day streak</h2><p>Personal best · ${s.best} days</p><div class="nl-week">${Array.from({ length: 7 }, (_, i) => {
+        root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}<section class="nl-card nl-streak"><div class="nl-eyebrow">YOUR DAILY RHYTHM</div><h2>${metricIcon('flame', streakColor)}<span>${streak()} day streak</span></h2><p>Personal best · ${s.best} days</p><div class="nl-week">${Array.from({ length: 7 }, (_, i) => {
             let day = shift(date(), i - 6);
             return `<div><small>${new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</small><span class="${s.days[day]?.done ? 'done' : ''}">${s.days[day]?.done ? '✓' : '<i aria-hidden="true"></i>'}</span></div>`;
         }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero" style="--journey-image:url('${esc(new URL(`./assets/journey/day-${String(dailyArtworkIndex()).padStart(2,'0')}.webp`,document.baseURI).href)}')"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
@@ -607,11 +628,30 @@ export async function initJourney(ctx) {
         }
         root.innerHTML = `<div class="nl-wrap">${head('GUIDED SCRIPTURE', 'Find a plan', 'Find Scripture for your season of life.')}<div class="nl-ach-tabs nl-plan-tabs">${['active', 'discover', 'completed'].map(t => btn(t[0].toUpperCase() + t.slice(1), 'plan-tab:' + t, planTab === t ? 'primary' : '')).join('')}</div><div class="nl-filters"><select id="nl-plan-filter" aria-label="Plan category">${cats.map(c => `<option ${c === planFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="nl-grid two nl-plan-grid ${planTab === 'active' ? 'active-plans' : ''}">${plans.filter(p => planTabMatches(p, s.plans[p.id], planTab) && (planFilter === 'All' || p.category === planFilter) && p.title.toLowerCase().includes(planQuery.toLowerCase())).map((p, i) => `<section class="nl-card nl-plan nl-plan-cover" style="--plan-image:url(./${esc(p.artwork)})"><small>${esc(p.category)} · ${p.days.length} days</small><h3>${esc(p.title)}</h3>${!isComingSoon(p) && s.plans[p.id] ? planSummary(p) : ''}${isComingSoon(p) ? comingSoonButton() : planTab === 'active' ? `<div class="nl-plan-card-actions">${btn('Continue plan', 'resume:' + p.id, 'primary')}${btn('Details', 'plan:' + p.id)}</div>` : btn('Explore plan', 'plan:' + p.id)}</section>`).join('') || '<p class="nl-muted">No matching plans in this section.</p>'}</div></div>`;
     }
+    function chaptersRead() {
+        // Lifetime distinct chapters remain complete when another journey begins.
+        let count=0;
+        for(const book of books) {
+            for(const [chapter, verses] of Object.entries(canon[book])) {
+                if(verses.every(verse=>s.read[`${book}|${chapter}|${verse}`])) count++;
+            }
+        }
+        return count;
+    }
     function activityCards(x) {
         let days = Array.from({ length: activityPeriod }, (_, i) => shift(date(), i - activityPeriod + 1)), counts = days.map(d => Object.keys(s.days[d]?.refs || {}).length), max = Math.max(1, ...counts), total = counts.reduce((a, b) => a + b, 0);
-        let tiles = [['🔥', 'Current streak', streak() + ' days'], ['✦', 'Longest streak', s.best + ' days'], ['◷', 'Time in Scripture', Math.floor(s.seconds / 3600) + 'h ' + Math.floor(s.seconds / 60) % 60 + 'm'], ['▦', 'Active days', x.active], ['▤', 'Unique verses', x.unique.toLocaleString()], ['✓', 'Bible journeys', s.rounds]];
+        const tiles = [
+            ['flame', streakColor, 'Current streak', streak() + ' days'],
+            ['trophy', '#ffcf78', 'Longest streak', s.best + ' days'],
+            ['clock', '#98ccff', 'Time in Scripture', Math.floor(s.seconds / 3600) + 'h ' + Math.floor(s.seconds / 60) % 60 + 'm'],
+            ['calendarCheck', '#8cdec5', 'Active days', x.active],
+            ['bookmark', '#d8adff', 'Unique verses', x.unique.toLocaleString()],
+            ['route', '#a2b6ff', 'Bible journeys', s.rounds],
+            ['clipboardCheck', '#9fe3a6', 'Plans completed', x.plans.length],
+            ['book', '#ffc0ce', 'Chapters read', chaptersRead().toLocaleString()]
+        ];
         let calDays = Array.from({ length: 91 }, (_, i) => shift(date(), i - 90));
-        return `<h2>Reading activity</h2><div class="nl-grid two nl-metrics">${tiles.map(([icon, label, value]) => `<section class="nl-card"><span class="nl-metric-icon">${icon}</span><strong>${value}</strong><small>${label}</small></section>`).join('')}</div><section class="nl-card"><div class="nl-line"><b>Verses read</b><div class="nl-ach-tabs">${btn('Week', 'activity:7', activityPeriod === 7 ? 'primary' : '')}${btn('Month', 'activity:30', activityPeriod === 30 ? 'primary' : '')}</div></div><h2>${total.toLocaleString()} <small>verses</small></h2><div class="nl-chart" role="img" aria-label="${days.map((d, i) => d + ': ' + counts[i]).join('; ')}">${counts.map((n, i) => `<div class="nl-chart-col"><span class="nl-chart-bar ${i === counts.length - 1 ? 'today' : ''}" style="height:${(n ? Math.max(1, n / max * 100) : 0)}%" title="${days[i]}: ${n} verses"></span><small>${activityPeriod === 7 ? new Date(days[i] + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }) : i % 5 === 0 ? days[i].slice(-2) : ''}</small></div>`).join('')}</div><small>Daily distinct verses · ${activityPeriod} days</small></section><section class="nl-card"><h3>Scripture calendar</h3><p class="nl-muted">Last 13 weeks · gold marks a completed goal</p><div class="nl-calendar">${calDays.map(d => {
+        return `<h2>Reading activity</h2><div class="nl-grid two nl-metrics">${tiles.map(([name, color, label, value]) => `<section class="nl-card">${metricIcon(name, color)}<strong>${value}</strong><small>${label}</small></section>`).join('')}</div><section class="nl-card"><div class="nl-line"><b>Verses read</b><div class="nl-ach-tabs">${btn('Week', 'activity:7', activityPeriod === 7 ? 'primary' : '')}${btn('Month', 'activity:30', activityPeriod === 30 ? 'primary' : '')}</div></div><h2>${total.toLocaleString()} <small>verses</small></h2><div class="nl-chart-frame"><div class="nl-chart" data-days="${activityPeriod}" data-digits="${String(max).length}" role="img" aria-label="${days.map((d, i) => d + ': ' + counts[i]).join('; ')}">${counts.map((n, i) => `<div class="nl-chart-col"><span class="nl-chart-bar ${i === counts.length - 1 ? 'today' : ''}" style="height:${(n ? Math.max(1, n / max * 100) : 0)}%" title="${days[i]}: ${n} verses"><span class="nl-chart-count">${n}</span></span><small>${activityPeriod === 7 ? new Date(days[i] + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }) : days[i].slice(-2)}</small></div>`).join('')}</div></div><small>Daily distinct verses · ${activityPeriod} days</small></section><section class="nl-card"><h3>Scripture calendar</h3><p class="nl-muted">Last 13 weeks · gold marks a completed goal</p><div class="nl-calendar">${calDays.map(d => {
             let n = Object.keys(s.days[d]?.refs || {}).length;
             const done=!!s.days[d]?.done;
             const label=`${d}: ${n} verses${done?' · Goal met':''}`;
@@ -1292,6 +1332,7 @@ export async function initJourney(ctx) {
             unlock();
             save();
         },
+        highlightOpened,
         resetReader: () => {traditional.clear();stopReading();}
     };
 }

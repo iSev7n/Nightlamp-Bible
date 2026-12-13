@@ -6,19 +6,43 @@
   <meta name="theme-color" content="#15121f" />
   <title>Nightlamp Bible</title>
 
+  <link rel="preload" as="image" href="./assets/logo.png" />
+  <style>
+    body.nl-starting > :not(#nl-launch){visibility:hidden}
+    #nl-launch{
+      position:fixed;inset:0;z-index:2147483647;display:grid;justify-items:center;
+      align-content:center;gap:12px;background:#15121f;color:#f4efff;
+      font:14px system-ui,sans-serif;text-align:center;padding:20px;
+    }
+    #nl-launch strong{font:600 30px Georgia,serif}
+    #nl-launch-status{color:#d4c6ee;min-height:1.5em}
+    #nl-launch a{color:#efd49d;padding:12px}
+    #nl-launch:not(.failed) a{visibility:hidden}
+    #nl-launch.finished{opacity:0;pointer-events:none;transition:opacity 180ms ease-out}
+    @media(prefers-reduced-motion:reduce){#nl-launch.finished{transition:none}}
+  </style>
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/journey.css" />
 </head>
 
-<body class="nl-bible">
+<body class="nl-bible nl-starting">
+  <div id="nl-launch">
+    <img src="./assets/logo.png" alt="" width="112" height="112" fetchpriority="high" />
+    <strong>Nightlamp</strong>
+    <div id="nl-launch-status" role="status">Opening Scripture…</div>
+    <a href="">Try again</a>
+    <noscript>Enable JavaScript to open Nightlamp.</noscript>
+  </div>
   <!-- Title Bar -->
   <header class="titlebar">
     <div class="titlebar-left">
-      <img src="./assets/logo.jpg" alt="Nightlamp Bible" class="app-logo" />
+      <img src="./assets/logo.png" alt="Nightlamp Bible" class="app-logo" />
       <div>
         <div class="apptitle-main">Nightlamp</div>
-        <div class="apptitle-sub">Offline Bible · 2.7.18</div>
+        <div class="apptitle-sub">Offline Bible · 2.7.19</div>
       </div>
     </div>
 
@@ -293,7 +317,7 @@
             <button id="resetHlLabelsBtn" class="btn">Reset Defaults</button>
           </div>
         </details>
-        <details class="nl-card nl-settings"><summary>About Nightlamp</summary><p>Nightlamp Bible · 2.7.18</p><div id="nl-update-settings"></div><h4>Sources &amp; licenses</h4><div id="nightlampCredits"></div></details>
+        <details class="nl-card nl-settings"><summary>About Nightlamp</summary><p>Nightlamp Bible · 2.7.19</p><div id="nl-update-settings"></div><h4>Sources &amp; licenses</h4><div id="nightlampCredits"></div></details>
 
       </div>
     </div>
@@ -338,6 +362,12 @@
   <section id="nl-page" hidden aria-label="Nightlamp Journey"></section>
   <nav id="nl-nav" hidden aria-label="Nightlamp navigation"><button data-page="home"><span>⌂</span>Home</button><button data-page="bible"><span>▤</span>Bible</button><button data-page="scroll"><span>↕</span>Scroll</button><button data-page="plans"><span>◇</span>Plans</button><button data-page="journey"><span>✧</span>Journey</button></nav>
   <div id="nl-notice" role="status" aria-live="polite"></div>
-  <script type="module" src="./js/app.js"></script>
+  <script>
+    function launchError() {
+      document.getElementById('nl-launch-status').textContent = 'Nightlamp couldn’t start. Check your connection and try again.';
+      document.getElementById('nl-launch').classList.add('failed');
+    }
+  </script>
+  <script type="module" src="./js/app.js" onerror="launchError()"></script>
 </body>
 </html>

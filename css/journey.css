@@ -34,7 +34,8 @@ body.nl-bible .workbench{height:calc(100dvh - 44px - 26px - 66px)}
 
 .nl-hero{background:radial-gradient(ellipse at 85% 5%,#a77b484b,transparent 60%),linear-gradient(135deg,#233a46,#111d2d 70%);padding:32px}
 
-.nl-streak h2{color:#f0c47e;font-size:35px}
+.nl-streak h2{display:flex;align-items:center;gap:10px;color:#f0c47e;font-size:clamp(24px,7.6vw,35px)}
+.nl-streak .nl-metric-icon{flex:none}
 
 .nl-grid{display:grid;gap:14px}
 
@@ -426,13 +427,52 @@ body.sidebar-drawer-open::before{display:none!important}
 
 .nl-metrics strong{font-size:clamp(18px,5vw,26px)}
 
-.nl-metric-icon{color:var(--nl-gold);font-size:21px}
+.nl-metric-icon{
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:10px;
+  color:var(--metric-color);
+  background:color-mix(in srgb,var(--metric-color) 14%,var(--nl-panel));
+}
+.nl-metric-icon svg{width:21px;height:21px;stroke-width:1.85}
+:root:is([data-nl-theme=light],[data-nl-theme=sepia]) .nl-metric-icon{
+  color:color-mix(in srgb,var(--metric-color) 48%,black);
+  background:color-mix(in srgb,var(--metric-color) 26%,var(--nl-panel));
+}
 
-.nl-chart{display:flex;gap:4px;height:150px;padding:8px 0 23px;border-bottom:1px solid var(--nl-border);margin:8px 0 12px;background:repeating-linear-gradient(to top,transparent 0 36px,var(--nl-border) 37px 38px);box-sizing:border-box}
+.nl-chart-frame{container-type:inline-size;min-width:0}
+.nl-chart{
+  --columns:7;
+  display:grid;
+  grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+  grid-auto-rows:120px;
+  gap:44px 3px;
+  padding:21px 0 23px;
+  margin:8px 0 12px;
+}
+.nl-chart[data-days="30"]{--columns:10;grid-auto-rows:76px}
+@container (min-width:360px){
+  .nl-chart[data-days="30"]{--columns:15;grid-auto-rows:90px}
+}
+@container (min-width:720px){
+  .nl-chart[data-days="30"]{--columns:30;grid-auto-rows:120px}
+}
+@container (max-width:719px){
+  .nl-chart[data-days="30"]:is([data-digits="4"],[data-digits="5"]){--columns:10}
+}
+@container (max-width:379px){
+  .nl-chart[data-days="30"]:is([data-digits="4"],[data-digits="5"]){--columns:6}
+}
+@container (min-width:720px){
+  .nl-chart[data-days="30"]:is([data-digits="4"],[data-digits="5"]){--columns:15}
+}
+.nl-chart-col{min-width:0;border-bottom:1px solid var(--nl-border);background:repeating-linear-gradient(to top,transparent 0 calc(33.333% - 1px),var(--nl-border) calc(33.333% - 1px) 33.333%);font:600 11px system-ui;font-variant-numeric:tabular-nums;position:relative;display:flex;align-items:flex-end;justify-content:center}
 
-.nl-chart-col{flex:1;min-width:0;position:relative;display:flex;align-items:flex-end;justify-content:center}
-
-.nl-chart-bar{display:block;width:75%;min-width:2px;max-width:32px;background:color-mix(in srgb,var(--nl-gold) 45%,var(--nl-border));border-radius:4px 4px 0 0}
+.nl-chart-count{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);line-height:14px;color:var(--nl-text);background:var(--nl-panel);padding:0 1px;border-radius:3px}
+.nl-chart-bar.today .nl-chart-count{color:var(--nl-gold)}
+.nl-chart-bar{position:relative;display:block;width:75%;min-width:2px;max-width:32px;background:color-mix(in srgb,var(--nl-gold) 45%,var(--nl-border));border-radius:4px 4px 0 0}
 
 .nl-chart-bar.today{background:var(--nl-gold)}
 
@@ -472,7 +512,7 @@ body.nl-bible:not(.nl-quiet) #verses .verse.nl-read-today .verse-num{
 
 @media(prefers-reduced-motion:reduce){.nl-swipe-hint>span{animation:none}}
 
-@media(max-width:520px){.nl-hero{min-height:215px}.nl-plan-photo{margin-bottom:5px}.nl-plan-tabs button{font-size:12px;padding:8px 5px}.nl-scroll .nl-actions .nl-button{min-height:36px;padding:7px 9px}.nl-wrap{padding-bottom:28px}.nl-chart{gap:3px}.nl-calendar{gap:3px}.nl-scroll-top select{max-width:195px}.nl-scroll-top .nl-line{justify-content:space-between}}
+@media(max-width:520px){.nl-hero{min-height:215px}.nl-plan-photo{margin-bottom:5px}.nl-plan-tabs button{font-size:12px;padding:8px 5px}.nl-scroll .nl-actions .nl-button{min-height:36px;padding:7px 9px}.nl-wrap{padding-bottom:28px}.nl-calendar{gap:3px}.nl-scroll-top select{max-width:195px}.nl-scroll-top .nl-line{justify-content:space-between}}
 
 /* 2.2: mobile devotional flow and plan progress */
 

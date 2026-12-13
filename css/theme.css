@@ -52,6 +52,8 @@ body{
 }
 .titlebar-left{ display:flex; align-items:center; gap:10px; }
 .app-logo{
+  /* Use the PNG’s transparent margin without moving the title or controls. */
+  transform: scale(1.14);
   width: 40px;
   height: 40px;
   object-fit: contain;
