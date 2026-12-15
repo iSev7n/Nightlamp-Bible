@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.7.23";
+const VERSION = "2.7.24";
 const PREFIX = `nightlamp-app:${self.registration.scope}:`;
 const CACHE_NAME = PREFIX + VERSION;
 

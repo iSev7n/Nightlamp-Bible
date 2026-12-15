@@ -1,6 +1,6 @@
-## 2.7.23 — Android widget bridge (development)
+## 2.7.24 — Android widget bridge diagnostics
 
-Adds local, origin-checked TWA widget snapshots. No accounts or changes to reading data storage. Requires Android 0.3.0 for native synchronization.
+Improves TWA handshake diagnostics, accepts the transferred MessagePort without assuming a particular `MessageEvent.source` value, and reports native snapshot validation failures. No accounts, network relay, or changes to reading data storage. Requires Android 0.3.1 for the matching diagnostic bridge.
 
 # Nightlamp Bible release history
 
