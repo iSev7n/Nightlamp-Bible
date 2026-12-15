@@ -1,9 +1,9 @@
-import { openStudyLibrary } from './study-library.js';
-import { iconButton, confirmThemed } from './design-system.js';
+import { openStudyLibrary, lookupDictionaryWord } from './study-library.js';
+import { icon, iconButton, confirmThemed } from './design-system.js';
 import { wordStudyContext, originalLanguagePanel } from './original-language.js';
 // Translation-local formatting, stored inside the shared verse record for backup compatibility.
 import { TRANSLATIONS } from './translations.js';
-import { COLORS, paletteButtons } from './highlight-colors.js';
+import { COLORS, paletteButtons, paletteFavorites, colorInfo, colorLabel } from './highlight-colors.js';
 export const WORD_COLORS = COLORS;
 export function tokenize(text, translation) {
   const lang = TRANSLATIONS.find(t=>t.id===translation)?.lang || 'en';
@@ -64,29 +64,30 @@ export function renderWordText(el,text,style,translation) {
 export function bindWordLongPress(el, open) {
  let timer=null, start=null, suppress=false;
  const cancel=()=>{clearTimeout(timer);timer=null;start=null;};
- el.onpointerdown=e=>{const word=e.target.closest('[data-word-index]');suppress=false;cancel();if(!word||e.button!==0||e.isPrimary===false)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(!el.isConnected||document.querySelector('dialog[open]'))return;suppress=true;start=null;globalThis.getSelection?.()?.removeAllRanges();open(Number(word.dataset.wordIndex));},550);};
+ el.onpointerdown=e=>{const word=e.target.closest('[data-word-index]');suppress=false;cancel();if(el.classList.contains('nl-inline-editing')||!word||e.button!==0||e.isPrimary===false)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(!el.isConnected||document.querySelector('dialog[open]'))return;suppress=true;start=null;globalThis.getSelection?.()?.removeAllRanges();open(Number(word.dataset.wordIndex));},550);};
  el.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)cancel();};
  el.onpointerup=el.onpointercancel=el.onpointerleave=cancel;
  el.oncontextmenu=e=>{if(e.target.closest('[data-word-index]'))e.preventDefault();};
- el.onclick=e=>{if(suppress){e.preventDefault();e.stopPropagation();suppress=false;}};
+ el.onclick=e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}};
 }
-export function wordActions(verse,translation,index,style,onSave) {
+export function wordActions(verse,translation,index) {
+ const word=tokenize(verse.text,translation).filter(t=>t.word)[index]?.text;
+ if(!word)return Promise.resolve(null);
  return new Promise(resolve=>{
-  const word=tokenize(verse.text,translation).filter(t=>t.word)[index]?.text;
-  if(!word){resolve(null);return;}
   const d=document.createElement('dialog');d.className='ws-dialog study-picker quick-word';d.setAttribute('aria-label','Quick word study');
-  d.innerHTML=`<div class="ws-shell"><div class="nl-quick-head">${iconButton('close','Close','data-close')}</div><div class="nl-quick-preview"><h2></h2><p class="ws-ref"></p></div><div class="nl-quick-actions">${iconButton('bold','Bold','data-bold aria-pressed="false"')}${iconButton('underline','Underline','data-underline aria-pressed="false"')}${iconButton('copy','Copy word','data-copy')}${iconButton('close','Remove highlight color','data-clear')}</div><div class="study-swatches"></div><button type="button" data-more>All 15 colors</button><p class="nl-quick-status" role="status">Changes save automatically</p></div>`;
-  const preview=d.querySelector('h2');preview.textContent=word;d.querySelector('.ws-ref').textContent=`${verse.book} ${verse.chapter}:${verse.verse} · ${translation}`;
-  let marks=wordMarks(style,translation,verse.text),expanded=false,saving=false;
-  const status=d.querySelector('.nl-quick-status'),shell=d.querySelector('.ws-shell');
-  const links=originalLanguagePanel(wordStudyContext(verse,translation,index,word));
-  const library=document.createElement('button');library.type='button';library.className='nl-button nl-ol-launch';library.textContent='Study Library →';library.onclick=()=>{if(saving)return;d.close();openStudyLibrary({...verse,translation});};links.append(library);shell.append(links);
-  d.addEventListener('contextmenu',e=>e.preventDefault());globalThis.getSelection?.()?.removeAllRanges();
-  const redraw=()=>{preview.className='';decorate(preview,marks[index]);for(const k of ['bold','underline'])d.querySelector(`[data-${k}]`).setAttribute('aria-pressed',String(!!marks[index]?.[k]));d.querySelectorAll('.study-swatch').forEach(b=>{const active=b.dataset.color===marks[index]?.color;b.setAttribute('aria-pressed',String(active));});};
-  const apply=async patch=>{if(saving)return;const next=applyWordPatch(marks,[index],patch);if(JSON.stringify(next)===JSON.stringify(marks))return;saving=true;d.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent='Saving…';try{await onSave(next);marks=next;status.textContent='Saved';redraw();}catch(err){console.error(err);status.textContent='Unable to save. Try again.';}finally{saving=false;d.querySelectorAll('button').forEach(b=>b.disabled=false);}};
-  const draw=()=>{paletteButtons(d.querySelector('.study-swatches'),c=>apply({color:c}),{all:expanded,clear:false});d.querySelector('[data-more]').textContent=expanded?'Favorite colors':'All 15 colors';redraw();};
-  d.querySelector('[data-more]').onclick=()=>{expanded=!expanded;draw();};d.querySelector('[data-bold]').onclick=()=>apply({bold:!marks[index]?.bold});d.querySelector('[data-underline]').onclick=()=>apply({underline:!marks[index]?.underline});d.querySelector('[data-clear]').onclick=()=>apply({color:null});d.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(word);status.textContent='Copied';}catch{status.textContent='Clipboard unavailable';}};
-  d.querySelector('[data-close]').onclick=()=>{if(!saving)d.close();};d.addEventListener('cancel',e=>{if(saving)e.preventDefault();});d.addEventListener('close',()=>{d.remove();resolve(null);},{once:true});document.body.append(d);draw();d.showModal();
+  d.innerHTML=`<div class="ws-shell"><div class="nl-quick-head">${iconButton('close','Close','data-close')}</div><div class="nl-quick-preview"><h2></h2><p class="ws-ref"></p></div><div class="nl-quick-meaning" role="status">Loading dictionary definition…</div></div>`;
+  d.querySelector('h2').textContent=word;d.querySelector('.ws-ref').textContent=`${verse.book} ${verse.chapter}:${verse.verse} · ${translation}`;
+  const context=wordStudyContext(verse,translation,index,word),links=originalLanguagePanel(context);
+  const library=document.createElement('button');library.type='button';library.className='nl-button nl-ol-launch';library.textContent='Study Library →';library.onclick=()=>{d.close();openStudyLibrary({...verse,translation,mode:'Dictionary',query:word});};links.append(library);d.querySelector('.ws-shell').append(links);
+  d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();resolve(null);},{once:true});document.body.append(d);d.showModal();
+  const meaning=d.querySelector('.nl-quick-meaning');
+  const english=TRANSLATIONS.find(t=>t.id===translation)?.lang==='en';
+  (english?lookupDictionaryWord(word):Promise.resolve(null)).then(entry=>{
+   if(!d.isConnected||!d.open)return;
+   meaning.replaceChildren();
+   if(entry){const label=document.createElement('strong');label.textContent=entry.title+' · Tyndale Bible Dictionary';const copy=document.createElement('p');copy.textContent=entry.text;meaning.append(label,copy);}
+   else meaning.textContent=english?'No matching dictionary headword. Search the Study Library or explore the original-language verse.':'The Bible dictionary is in English. Explore the original-language verse or search the dictionary using an English term.';
+  }).catch(()=>{if(d.isConnected&&d.open)meaning.textContent='Dictionary unavailable offline. Open the Study Library to download study resources.';});
  });
 }
 // Pure selection logic shared by the editor and regression tests.
@@ -129,4 +130,41 @@ export function editWords(verse,style,translation,initialIndex=null,onOpen=null)
     onOpen?.(d);
     if(initialIndex!==null)buttons[initialIndex]?.scrollIntoView({block:'nearest'});
   });
+}
+
+// A session owns exactly one verse and translation. History never leaves it.
+export function createHighlightSession(style,translation,text){
+ let value={color:style?.color||'none',marks:wordMarks(style,translation,text)},history=[],closed=false;
+ return {get value(){return value;},get canUndo(){return !closed&&history.length>0;},
+  change(indices,patch){if(closed)return null;const next=indices.size?{...value,marks:applyWordPatch(value.marks,indices,patch)}:{...value,color:patch.color??value.color};if(JSON.stringify(next)===JSON.stringify(value))return null;history.push(value);if(history.length>30)history.shift();value=next;return value;},
+  undo(){if(closed||!history.length)return null;value=history.pop();return value;},
+  close(){closed=true;history=[];}
+ };
+}
+let activeInline=null, pendingInline=null, openRequest=0;
+export function closeInlineHighlight(){openRequest++;activeInline?.close();}
+export async function waitInlineSave(){if(pendingInline)await pendingInline.catch(()=>{});}
+export function inlineHighlightOpen(){return !!activeInline?.panel.isConnected;}
+export async function openInlineHighlight({host,text,verse,translation,style,getStyle,save,paint,onOpen,onError}){
+ if(!host||!text||!host.isConnected)return;
+ if(activeInline?.text===text&&activeInline.panel.isConnected)return;
+ closeInlineHighlight();const request=openRequest;
+ if(pendingInline){await pendingInline.catch(()=>{});if(request!==openRequest||!host.isConnected)return;style=await getStyle?.()||style;if(request!==openRequest||!host.isConnected)return;}
+ const session=createHighlightSession(style,translation,verse.text),selected=new Set();let expanded=false,busy=false,closed=false;
+ const panel=document.createElement('div');panel.className='nl-inline-palette';panel.open=true;panel.setAttribute('aria-label','Highlight selected verse');
+ panel.innerHTML=`<div class="nl-inline-head"><span class="nl-inline-count" aria-live="polite"></span><div class="nl-inline-actions">${iconButton('bold','Bold selected words','data-bold')}${iconButton('underline','Underline selected words','data-underline')}${iconButton('highlightOff','Remove highlight','data-clear')}${iconButton('deselect','Deselect words','data-deselect')}${iconButton('undo2','Undo this session','data-undo')}${iconButton('close','Close highlight palette','data-close')}</div></div><div class="nl-inline-row">${iconButton('palette','Show all 15 colors','data-more aria-pressed="false"')}<button type="button" class="nl-inline-arrow" data-prev aria-label="Scroll colors left">${icon('back')}</button><div class="nl-inline-colors" role="group" aria-label="Highlight colors, swipe left or right"></div><button type="button" class="nl-inline-arrow" data-next aria-label="Scroll colors right">${icon('next')}</button></div>`;
+ const q=s=>panel.querySelector(s),rail=q('.nl-inline-colors');
+ const redraw=()=>{if(closed)return;text.querySelectorAll('[data-word-index]').forEach(w=>w.classList.toggle('nl-inline-picked',selected.has(+w.dataset.wordIndex)));q('.nl-inline-count').textContent=selected.size?`${selected.size} selected`:'Entire verse';q('[data-undo]').disabled=busy||!session.canUndo;q('[data-deselect]').disabled=!selected.size;for(const k of ['bold','underline']){q(`[data-${k}]`).disabled=busy||!selected.size;q(`[data-${k}]`).setAttribute('aria-pressed',String(selected.size>0&&[...selected].every(i=>session.value.marks[i]?.[k])));}q('[data-clear]').disabled=busy;rail.querySelectorAll('button').forEach(b=>b.disabled=busy);};
+ const arrows=()=>{q('[data-prev]').hidden=q('[data-next]').hidden=!expanded&&rail.scrollWidth<=rail.clientWidth+1;q('[data-prev]').disabled=rail.scrollLeft<=1;q('[data-next]').disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;};
+ const drawColors=()=>{rail.replaceChildren();for(const id of expanded?COLORS:paletteFavorites()){const b=document.createElement('button');b.type='button';b.className='nl-inline-swatch';b.style.setProperty('--swatch',colorInfo(id).hex);b.title=colorLabel(id);b.setAttribute('aria-label',b.title);b.onclick=()=>apply({color:id});rail.append(b);}rail.scrollLeft=0;q('[data-more]').setAttribute('aria-pressed',String(expanded));requestAnimationFrame(arrows);redraw();};
+ async function persist(next){if(!next)return;busy=true;redraw();try{const job=Promise.resolve().then(()=>save(next));pendingInline=job;const saved=await job;if(text.isConnected){paint(saved);redraw();}}catch(e){console.error(e);onError?.();close();}finally{pendingInline=null;busy=false;redraw();}}
+ function apply(patch){if(!busy&&!closed)persist(session.change(selected,patch));}
+ function wordClick(e){if(closed)return;e.stopPropagation();const w=e.target.closest('[data-word-index]');if(!w)return;const i=+w.dataset.wordIndex;if(selected.has(i))selected.delete(i);else selected.add(i);redraw();}
+ function outside(e){if(!host.contains(e.target))close();}
+ function keydown(e){if(e.key==='Escape'&&!document.querySelector('dialog[open]'))close();}
+ function close(){if(closed)return;closed=true;session.close();selected.clear();panel.open=false;panel.remove();panel.dispatchEvent(new Event('close'));text.classList.remove('nl-inline-editing');text.querySelectorAll('.nl-inline-picked').forEach(w=>w.classList.remove('nl-inline-picked'));text.removeEventListener('click',wordClick);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keydown);observer.disconnect();if(activeInline?.panel===panel)activeInline=null;}
+ const observer=new MutationObserver(()=>{if(!panel.isConnected||!text.isConnected)close();});
+ host.append(panel);text.classList.add('nl-inline-editing');text.addEventListener('click',wordClick);panel.addEventListener('click',e=>e.stopPropagation());panel.addEventListener('dblclick',e=>e.stopPropagation());panel.addEventListener('pointerdown',e=>e.stopPropagation());panel.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});panel.addEventListener('touchend',e=>e.stopPropagation(),{passive:true});panel.addEventListener('wheel',e=>e.stopPropagation());document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keydown);observer.observe(document.body,{childList:true,subtree:true});activeInline={panel,text,close};
+ q('[data-close]').onclick=close;q('[data-more]').onclick=()=>{expanded=!expanded;drawColors();};q('[data-clear]').onclick=()=>apply({color:'none'});q('[data-deselect]').onclick=()=>{selected.clear();redraw();};q('[data-undo]').onclick=()=>{if(!busy)persist(session.undo());};for(const k of ['bold','underline'])q(`[data-${k}]`).onclick=()=>{if(selected.size)apply({[k]:![...selected].every(i=>session.value.marks[i]?.[k])});};
+ rail.addEventListener('scroll',arrows,{passive:true});q('[data-prev]').onclick=()=>rail.scrollBy({left:-Math.max(60,rail.clientWidth*.7),behavior:'smooth'});q('[data-next]').onclick=()=>rail.scrollBy({left:Math.max(60,rail.clientWidth*.7),behavior:'smooth'});drawColors();onOpen?.(panel);
 }

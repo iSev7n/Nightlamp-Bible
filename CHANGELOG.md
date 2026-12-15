@@ -2,6 +2,15 @@
 
 [Back to the reader guide](README.md)
 
+## 2.7.22
+
+- Long-press word study previews the matching Tyndale dictionary article and opens dictionary search for the selected word.
+- Previously read verse numbers are shaded during chapter rendering using saved lifetime progress; daily reading credit remains unchanged.
+
+## 2.7.21
+
+- Compact inline highlighting action buttons: 24px circles matching color swatches, with 14px icons and expanded pointer areas. Main toolbar and highlighting behavior unchanged.
+
 ## 2.7.19
 
 - Home and Journey share the orange streak flame. A launch screen covers startup until Home or Quiet Place is ready, with import progress on first use.
@@ -351,3 +360,10 @@ Completed Dealing with Anxiety (days 7–14) and Learning to Forgive (days 1–7
 - Continue Your Journey rotates 30 bundled starter images by local calendar date; replace the WebP files in assets/journey.
 - Existing totals and saved study data are preserved; prior time that was not recorded cannot be reconstructed.
 
+
+## 2.7.20 — Inline highlighting and selected-verse copy
+- Double-tap a verse or use its highlight toolbar button to open the inline palette in Reader and Salvation Scroll (including plan reading).
+- Tap words to select/deselect; apply colors, remove color, or preserve word-level bold/underline via compact controls. No selected words means whole-verse color.
+- Undo is limited to the open verse session; closing, changing verses or navigating ends it. Existing study records and palette preferences are retained.
+- Long press opens word study with contextual STEP gloss suggestions where available, and both study destinations.
+- Reader Copy now copies only the selected verse and its reference.

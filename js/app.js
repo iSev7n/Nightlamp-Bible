@@ -2,13 +2,13 @@ import { normalizeReaderPosition, readReaderPosition, writeReaderPosition, visib
 import { setupUpdates } from './updates.js';
 import { audio, audioDefaults, setupAudio } from './audio.js';
 import { setupSettingsMenu, showSettingsPage } from './settings-menu.js';
-import { timestampLabel, highlightDate, shareVerse, speakVerse } from './refinement.js';
+import { timestampLabel, highlightDate, shareVerse, speakVerse, markSpeech } from './refinement.js';
 import {openStudyLibrary, setupStudyLibrary, renderPassageNotes} from "./study-library.js";
 import { setupCredits } from './source-credits.js';
 import { setupOriginalLanguage, openOriginalStudio } from './original-language.js';
 import { setupDesign } from './design-system.js';
 import { COLORS, PALETTE, ICON_COLORS, DEFAULT_LABELS, paletteFavorites, normalizeFavorites, setPalettePreferences, chooseHighlight } from "./highlight-colors.js";
-import { editWords, wordStudyPatch, highlightColorsFor, wordActions, wordMarks, applyWordPatch } from "./word-study.js";
+import { wordStudyPatch, highlightColorsFor, wordActions, renderWordText, openInlineHighlight, closeInlineHighlight, waitInlineSave } from "./word-study.js";
 import { TRANSLATIONS, translationStore } from "./translations.js";
 /**
  * app.js
@@ -64,7 +64,9 @@ import { TRANSLATIONS, translationStore } from "./translations.js";
 import { initJourney } from "./journey.js";
 import { toast } from "./notifications.js";
 let journey;
-import { openDb, stores, countStore, searchTextCursor } from "./db.js";
+let initialReadProgress = {};
+const isVerseRead = key => journey ? journey.isRead(key) : Boolean(initialReadProgress[key]);
+import { openDb, stores, countStore, searchTextCursor, getOne } from "./db.js";
 import {
   getChapterKJV,
   getChapterNIV,
@@ -381,6 +383,7 @@ async function importReaderPosition(value){
 }
 
 function setMainTab(name) {
+  closeInlineHighlight();
   if(name!=="reader")captureReaderPosition();
   if(name!=="reader")audio.stop();
   const r = name === "reader";
@@ -895,6 +898,7 @@ function storeForSearch(translationId) {
 }
 
 async function openChapter(book, chapter, keepAudio=false, resume=null) {
+  closeInlineHighlight();
   const request=++readerRequest;
   readerLoading=true;
   const position=resume?.book===book && resume?.chapter===chapter ? resume : {book,chapter,verse:1,offset:0,updatedAt:new Date().toISOString()};
@@ -966,6 +970,7 @@ async function openChapter(book, chapter, keepAudio=false, resume=null) {
   if (versesEl) {
     renderVerses(versesEl, merged, {
       selectedKey: state.selectedKey,
+      isRead: isVerseRead,
       onSelect: (v) => selectVerse(v)
     });
   }
@@ -984,7 +989,7 @@ function startReaderAudio(v){
  const p=journey?.audioPrefs()||audioDefaults;
  audio.start([v,...(p.audioChapter?state.verses.filter(x=>x.verse>v.verse):[])],state.translation,{reader:true,onVerse:row=>{
   const prefs=journey?.audioPrefs()||audioDefaults;const key=`${row.book}|${row.chapter}|${row.verse}`;
-  if(prefs.follow){state.selected=state.verses.find(x=>x.verse===row.verse)||row;state.selectedKey=key;updateSelectionChip();syncToolbarActiveStates();document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===key));}
+  if(prefs.follow){if(state.selectedKey!==key)closeInlineHighlight();state.selected=state.verses.find(x=>x.verse===row.verse)||row;state.selectedKey=key;updateSelectionChip();syncToolbarActiveStates();document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===key));}
   if(prefs.autoScroll){[...document.querySelectorAll('#verses [data-key]')].find(el=>el.dataset.key===key)?.scrollIntoView({block:'center',behavior:'auto'});}
  },nextChapter:p.audioChapter?async valid=>{const b=state.book,c=state.chapter;if(c>=maxChaptersForBook(b)||!valid())return;await openChapter(b,c+1,true);if(valid()&&state.verses.length&&state.verses[0].chapter===c+1)startReaderAudio(state.verses[0]);}:null});
 }
@@ -992,34 +997,9 @@ function selectVerse(v) {
   if(audio.session?.reader&&audio.session.status!=='complete'){const current=audio.session.rows[audio.session.index];if(current.verse!==v.verse){state.selected=v;state.selectedKey=`${v.book}|${v.chapter}|${v.verse}`;updateSelectionChip();syncToolbarActiveStates();document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===state.selectedKey));startReaderAudio(v);return;}}
   const key = `${v.book}|${v.chapter}|${v.verse}`;
 
-  if (state.selectedKey && key === state.selectedKey) {
-    state.selected = null;
-    state.selectedKey = "";
-    updateSelectionChip();
-
-    const versesEl = $("verses");
-    if (versesEl) {
-      renderVerses(versesEl, state.verses, {
-        selectedKey: "",
-        onSelect: (vv) => selectVerse(vv)
-      });
-    }
-
-    syncToolbarActiveStates();
-    return;
-  }
-
-  state.selected = v;
-  state.selectedKey = key;
+  if(state.selectedKey===key){state.selected=null;state.selectedKey='';}else{state.selected=state.verses.find(x=>`${x.book}|${x.chapter}|${x.verse}`===key)||v;state.selectedKey=key;}
   updateSelectionChip();
-
-  const versesEl = $("verses");
-  if (versesEl) {
-    renderVerses(versesEl, state.verses, {
-      selectedKey: state.selectedKey,
-      onSelect: (vv) => selectVerse(vv)
-    });
-  }
+  document.querySelectorAll('#verses .verse').forEach(el=>el.classList.toggle('selected',el.dataset.key===state.selectedKey));
 
   syncToolbarActiveStates();
 }
@@ -1396,16 +1376,21 @@ function setupNoteModal() {
  * 20) VERSE ACTIONS (style upsert)
  * ============================================================================= */
 
-async function editSelectedWords(index=null){
- if(!ensureSelected())return;
- const v=state.selected,translation=state.translation,ref=state.selectedKey;
- if(index!==null){await wordActions(v,translation,index,v.style,async marks=>{if(state.selectedKey!==ref||state.translation!==translation)throw Error('Selection changed');await upsertSelectedStyle({wordStudy:wordStudyPatch(state.selected.style,translation,v.text,marks)});});return;}
- const marks=await editWords(v,v.style,translation,null,dialog=>journey?.highlightOpened(v,dialog));if(marks===null||state.selected!==v||state.translation!==translation)return;
- await upsertSelectedStyle({wordStudy:wordStudyPatch(v.style,translation,v.text,marks)});toast('Word formatting saved');
+function openReaderHighlight(v){
+ if(!v)return;
+ const ref=`${v.book}|${v.chapter}|${v.verse}`,translation=state.translation;
+ if(state.selectedKey!==ref)selectVerse(v);
+ v=state.selected;if(!v)return;
+ const row=[...$('verses').querySelectorAll('.verse')].find(el=>el.dataset.key===ref),text=row?.querySelector('.verse-text');
+ const k=verseStyleKey(translation,v.book,v.chapter,v.verse);
+ openInlineHighlight({host:row?.querySelector('.nl-inline-verse-body'),text,verse:v,translation,style:v.style,getStyle:()=>getOne(state.db,stores().VERSE_STYLES,k),
+  save:async value=>{const latest=await getOne(state.db,stores().VERSE_STYLES,k)||{key:k,book:v.book,chapter:v.chapter,verse:v.verse};const next=await saveVerseStyle(state.db,{...latest,color:value.color,wordStudy:wordStudyPatch(latest,translation,v.text,value.marks)});if(state.translation===translation&&state.book===v.book&&state.chapter===v.chapter){state.stylesMap.set(k,next);state.verses=state.verses.map(x=>x.verse===v.verse?{...x,style:next}:x);if(state.selectedKey===ref)state.selected=state.verses.find(x=>x.verse===v.verse);syncToolbarActiveStates();}journey?.study();return next;},
+  paint:next=>{if(!row.isConnected)return;renderWordText(text,v.text,next,translation);markSpeech(text,v,translation);for(const c of COLORS)row.classList.toggle('hl-'+c,next.color===c);},onOpen:panel=>journey?.highlightOpened(v,panel),onError:()=>toast('Unable to save highlight')});
 }
 
 async function upsertSelectedStyle(patch) {
   if (!ensureSelected()) return;
+  const ref=state.selectedKey,translation=state.translation;closeInlineHighlight();await waitInlineSave();if(state.selectedKey!==ref||state.translation!==translation)return;
 
   const v = state.selected;
   const key = verseStyleKey(state.translation, v.book, v.chapter, v.verse);
@@ -1448,6 +1433,7 @@ async function upsertSelectedStyle(patch) {
   if (versesEl) {
     renderVerses(versesEl, state.verses, {
       selectedKey: state.selectedKey,
+      isRead: isVerseRead,
       onSelect: (vv) => selectVerse(vv)
     });
   }
@@ -1479,12 +1465,9 @@ function setupVerseToolbar() {
     toast(saved ? "Verse saved" : "Verse removed from Saved");
   });
 
-  on("highlightBtn", "click", async () => {
-    if(!ensureSelected())return;const v=state.selected,translation=state.translation;
-    const choice=await chooseHighlight();if(choice===null||state.selected!==v||state.translation!==translation)return;
-    if(choice==='words')await editSelectedWords();else {await upsertSelectedStyle({color:choice});toast(choice==='none'?'Highlight removed':'Verse highlighted');}
-  });
-  $('verses')?.addEventListener('word-study-longpress',async e=>{if(document.body.classList.contains('nl-quiet'))return;const {verse,index}=e.detail;if(state.selectedKey!==`${verse.book}|${verse.chapter}|${verse.verse}`)selectVerse(verse);await editSelectedWords(index);});
+  on("highlightBtn", "click", () => {if(ensureSelected())openReaderHighlight(state.selected);});
+  $('verses')?.addEventListener('verse-highlight-open',e=>openReaderHighlight(e.detail.verse));
+  $('verses')?.addEventListener('word-study-longpress',async e=>{if(document.body.classList.contains('nl-quiet'))return;const {verse,index}=e.detail;closeInlineHighlight();if(state.selectedKey!==`${verse.book}|${verse.chapter}|${verse.verse}`)selectVerse(verse);await wordActions(verse,state.translation,index);});
 
   on("noteBtn", "click", openNoteModalForSelected);
   on("verseHelpBtn", "click", openDiveDeeperForSelected);
@@ -1810,12 +1793,12 @@ function setupSearch() {
 function setupQuickActions() {
 
   on("copyBtn", "click", async () => {
-    const title = `${state.translation} ${state.book} ${state.chapter}`;
-    const text = $("verses") ? $("verses").innerText : "";
+    if(!ensureSelected())return;
+    const v=state.selected;
 
     try {
-      await navigator.clipboard.writeText(`${title}\n\n${text}`);
-      toast("Copied.");
+      await navigator.clipboard.writeText(`${v.text} — ${v.book} ${v.chapter}:${v.verse} (${state.translation})`);
+      toast("Copied verse.");
     } catch {
       popupMessage("Copy Failed", "Clipboard permission was blocked by the browser.");
     }
@@ -1905,10 +1888,13 @@ async function init() {
   try {readerPosition=readReaderPosition(localStorage,CHAPTER_COUNTS);} catch {}
   if(readerPosition){state.book=readerPosition.book;state.chapter=readerPosition.chapter;}
   setupReaderPosition();
+  try { initialReadProgress = (await loadSetting(state.db,"journey-v2"))?.read || {}; } catch {}
   await openChapter(state.book, state.chapter,false,readerPosition);
 
   try {
     journey = await initJourney({db:state.db, beforeLeaveBible:captureReaderPosition, readerPosition: captureReaderPosition, restoreReaderPosition:importReaderPosition, refresh:async()=>{ await openChapter(readerPosition?.book||state.book,readerPosition?.chapter||state.chapter,false,readerPosition); if (!$("panelNotes").hidden) await refreshNotesListInto($("notesListMain")); if (!$("panelBookmarks").hidden) await renderVerseBookmarksOnlyInto($("bookmarksListMain")); if (!$("panelHighlights").hidden) await renderHighlightsOnlyInto($("highlightsListMain")); }, reloadNoteTypes, reloadHighlightPreferences:async()=>{await loadHighlightLabels();populateHighlightLabelsUI();populateHighlightFilterUI();}, noteTypeOptions:()=>[...noteTypes,{id:'uncategorized',label:'Uncategorized'}], translation:()=>state.translation, open:async (b,c,v)=>{setMainTab("reader");state.book=b;populateChapters();await openChapter(b,c);let row=state.verses.find(x=>x.verse===v);if(row){selectVerse(row);document.querySelector(`[data-key="${b}|${c}|${v}"]`)?.scrollIntoView({block:"center"});}}});
+    journey.refreshReadShading();
+    initialReadProgress = {};
     $("nl-nav").hidden=false;
   } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
 

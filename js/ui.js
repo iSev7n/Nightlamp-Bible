@@ -1,6 +1,6 @@
 import { markSpeech } from './refinement.js';
 import { COLORS } from "./highlight-colors.js";
-import { renderWordText, bindWordLongPress } from "./word-study.js";
+import { renderWordText, bindWordLongPress, closeInlineHighlight } from "./word-study.js";
 /**
  * ui.js
  * -----------------------------------------------------------------------------
@@ -25,8 +25,9 @@ function colorClass(color){return COLORS.includes(color)?"hl-"+color:"hl-none";}
  * - onSelect(verseObj)
  */
 export function renderVerses(container, verses, options = {}){
-  const { selectedKey = "", onSelect = null } = options;
+  const { selectedKey = "", onSelect = null, isRead = () => false } = options;
 
+  closeInlineHighlight();
   container.innerHTML = "";
   const frag = document.createDocumentFragment();
 
@@ -38,6 +39,7 @@ export function renderVerses(container, verses, options = {}){
 
     const key = `${v.book}|${v.chapter}|${v.verse}`;
     row.dataset.key = key;
+    if (isRead(key)) row.classList.add("nl-read-saved");
 
     if (key === selectedKey) row.classList.add("selected");
 
@@ -71,10 +73,13 @@ export function renderVerses(container, verses, options = {}){
     bindWordLongPress(text,index=>container.dispatchEvent(new CustomEvent("word-study-longpress",{detail:{verse:v,index}})));
 
     row.appendChild(num);
-    row.appendChild(text);
+    const body=document.createElement("div");body.className="nl-inline-verse-body";body.append(text);row.append(body);
 
-    row.addEventListener("click", () => {
-      if (typeof onSelect === "function") onSelect(v);
+    let lastTap=0;
+    row.addEventListener("click", e => {
+      if(e.target.closest('.nl-inline-palette')||text.classList.contains('nl-inline-editing'))return;
+      const now=Date.now();if(lastTap&&now-lastTap<=330){lastTap=0;container.dispatchEvent(new CustomEvent('verse-highlight-open',{detail:{verse:v}}));return;}
+      lastTap=now;if(typeof onSelect === 'function')onSelect(v);
     });
 
     frag.appendChild(row);

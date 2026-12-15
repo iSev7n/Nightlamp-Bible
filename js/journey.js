@@ -7,7 +7,7 @@ import { audio, audioDefaults } from './audio.js';
 import { shuffled, countRead, shareVerse, speakVerse, extraIcons, markSpeech } from './refinement.js';
 import { icon } from './design-system.js';
 import { COLORS, ICON_COLORS, chooseHighlight, paletteFavorites } from "./highlight-colors.js";
-import { editWords, wordStudyPatch, renderWordText, highlightColorsFor, WORD_COLORS, bindWordLongPress, wordActions, wordMarks, applyWordPatch } from "./word-study.js";
+import { editWords, wordStudyPatch, renderWordText, highlightColorsFor, WORD_COLORS, bindWordLongPress, wordActions, wordMarks, applyWordPatch, openInlineHighlight, closeInlineHighlight, inlineHighlightOpen, waitInlineSave } from "./word-study.js";
 import { toast as notice, achievementToast, setupAchievementSounds, stopAchievementSound, playCompletionSound, stopCompletionSound } from './notifications.js';
 import { getChapterOffline, loadSetting, saveSetting, verseStyleKey, saveVerseStyle, listAllStyles, restoreStudyRows } from './providers.js';
 import { getAll, getOne, putMany, stores } from './db.js';
@@ -305,6 +305,8 @@ export async function initJourney(ctx) {
         unlock();
         save();
     }
+    const isRead = ref => Boolean(s.read[ref]);
+    function refreshReadShading(){for(const row of $('verses').querySelectorAll('.verse'))row.classList.toggle('nl-read-saved',isRead(row.dataset.key));}
     function record(v, dialog = null) {
         if (s.prefs.quietMode) return;
         let r = key(v);
@@ -318,6 +320,7 @@ export async function initJourney(ctx) {
             d.refs[r] = true;
         }
         s.read[r] = true;
+        for(const row of $('verses').querySelectorAll('.verse'))if(row.dataset.key===r)row.classList.add('nl-read-saved');
         s.cycle[r] = true;
         (s.translations[r] ??= {})[ctx.translation()] = true;
         if (!d.done && Object.keys(d.refs).length >= d.goal) {
@@ -425,6 +428,7 @@ export async function initJourney(ctx) {
     const head = (label, title, sub) => `<div class="nl-eyebrow">${label}</div><h1>${title}</h1><p class="nl-muted">${sub}</p>`;
     let disposeScrollGesture = null;
     function show(p, refresh = true) {
+        closeInlineHighlight();
         if(s.prefs.quietMode) p='bible';
         if(page==='bible' && p!=='bible')ctx.beforeLeaveBible?.();
         disposeScrollGesture?.(); disposeScrollGesture = null;
@@ -512,6 +516,7 @@ export async function initJourney(ctx) {
     }
     let pendingScrollAudio = null, scrollHandoff = null;
     async function scroll() {
+        closeInlineHighlight();
         disposeScrollGesture?.(); disposeScrollGesture = null;
         const session = audio.session;
         if (session?.scroll) {
@@ -540,10 +545,11 @@ export async function initJourney(ctx) {
         }, { passive: true });
         stage.addEventListener('touchend', e => {
             let dy = y - e.changedTouches[0].clientY;
-            if (!stage.classList.contains('nl-drag-ready') && Math.abs(dy) > 55 && edge(dy > 0 ? 1 : -1, startTop))
+            if (!inlineHighlightOpen() && !stage.classList.contains('nl-drag-ready') && Math.abs(dy) > 55 && edge(dy > 0 ? 1 : -1, startTop))
                 move(dy > 0 ? 1 : -1);
         }, { passive: true });
         stage.addEventListener('wheel', e => {
+            if(inlineHighlightOpen())return;
             if (stage.classList.contains('nl-drag-active')) { e.preventDefault(); return; }
             if (!edge(e.deltaY > 0 ? 1 : -1))
                 return;
@@ -574,7 +580,7 @@ export async function initJourney(ctx) {
         stage.innerHTML = `<div class="nl-verse ${p.motion === 'fade' && !cached ? 'fade' : ''}"><small>${esc(v.book)} ${v.chapter}:${v.verse} · ${esc(ctx.translation())}</small><div class="nl-scripture"><sup ${p.numbers ? '' : 'hidden'}>${v.verse}</sup> <span class="nl-word-text">${esc(v.text)}</span></div><small id="nl-read-state">Reading…</small></div>`;
         updateActionIcons(st,ctx.translation(),v);
         const translation=ctx.translation(), previews=new Map(), preloaded=new Map();
-        const allowed=()=>t===token&&page==='scroll'&&!busy&&$('settingsModal').hidden&&!document.querySelector('dialog[open]');
+        const allowed=()=>t===token&&page==='scroll'&&!inlineHighlightOpen()&&!busy&&$('settingsModal').hidden&&!document.querySelector('dialog[open]');
         disposeScrollGesture=attachScrollGesture(stage,{previews,canMove:dir=>pos+dir>=0&&pos+dir<queue.length,commit:dir=>{scrollHandoff=preloaded.get(dir)||null;move(dir);},boundary:dir=>{if(mode==='plan'&&dir===1)move(dir);},allowed});
         // Previews are inert, use the same typography and never enter current/read state.
         for(const dir of [-1,1]){
@@ -602,6 +608,7 @@ export async function initJourney(ctx) {
     }
     let lastWheel = 0;
     function move(n) {
+        if(inlineHighlightOpen())return;
         if (page !== 'scroll' || busy || $('nl-stage')?.classList.contains('nl-drag-active') || !$('settingsModal').hidden || document.querySelector('dialog[open]'))
             return;
         let i = pos + n;
@@ -1072,6 +1079,7 @@ export async function initJourney(ctx) {
             await ctx.open(v.book, v.chapter, v.verse);
             return;
         }
+        const actionTranslation=ctx.translation();await waitInlineSave();if(current?.v!==v||ctx.translation()!==actionTranslation)return;
         let k = verseStyleKey(ctx.translation(), v.book, v.chapter, v.verse);
         let st = await getOne(db, stores().VERSE_STYLES, k) || {
             key: k,
@@ -1087,16 +1095,12 @@ export async function initJourney(ctx) {
         if (a === 'bookmark')
             st.bookmarked = !st.bookmarked;
         else if (a === 'highlight' || a === 'word-shortcut') {
-            const translation=ctx.translation();
-            const choice=a==='word-shortcut'?'words':await chooseHighlight();
-            if(choice===null || current?.v!==v || ctx.translation()!==translation) return;
-            if(choice==='words') {
-                if(wordIndex!==null){await wordActions(v,translation,wordIndex,st,async marks=>{if(current?.v!==v||ctx.translation()!==translation)throw Error('Selection changed');const latest=await getOne(db,stores().VERSE_STYLES,k)||st;const next={...latest,wordStudy:wordStudyPatch(latest,translation,v.text,marks),updatedAt:Date.now()};await saveVerseStyle(db,next);st=next;await refreshStudy();updateActionIcons(next,translation,v);});return;}
-                const marks=await editWords(v,st,translation);
-                if(marks===null || current?.v!==v || ctx.translation()!==translation) return;
-                st.wordStudy=wordStudyPatch(st,translation,v.text,marks);
-                a='word-study';
-            } else st.color=choice;
+            const translation=ctx.translation();if(current?.v!==v)return;
+            if(a==='word-shortcut'){closeInlineHighlight();await wordActions(v,translation,wordIndex);return;}
+            const host=root.querySelector('#nl-stage > .nl-verse'),text=host?.querySelector('.nl-word-text');
+            openInlineHighlight({host,text,verse:v,translation,style:st,getStyle:()=>getOne(db,stores().VERSE_STYLES,k),
+              save:async value=>{const latest=await getOne(db,stores().VERSE_STYLES,k)||st;const next=await saveVerseStyle(db,{...latest,color:value.color,wordStudy:wordStudyPatch(latest,translation,v.text,value.marks)});await refreshStudy();return next;},
+              paint:next=>{if(current?.v===v&&ctx.translation()===translation)updateActionIcons(next,translation,v);},onError:()=>notice('Unable to save highlight')});return;
         }
         else if (a === 'note') {
             let n = await themedInput('Personal reflection', { value: st.note || '' });
@@ -1133,7 +1137,9 @@ export async function initJourney(ctx) {
         }
     });
     root.addEventListener('pointerdown', e=>{const el=e.target.closest('.nl-word-text');if(el&&!el.onpointerdown){bindWordLongPress(el,index=>action('word-shortcut',index).catch(console.error));el.onpointerdown(e);}});
+    let lastHighlightTap=null;
     root.addEventListener('click', e => {
+        const scripture=e.target.closest('#nl-stage > .nl-verse .nl-scripture');if(scripture&&current&&!inlineHighlightOpen()){const now=Date.now();if(lastHighlightTap?.v===current.v&&now-lastHighlightTap.time<=330){lastHighlightTap=null;action('highlight').catch(console.error);}else lastHighlightTap={v:current.v,time:now};}
         let a = e.target.closest('[data-action]')?.dataset.action;
         if (a)
             action(a).catch(err => {
@@ -1206,6 +1212,7 @@ export async function initJourney(ctx) {
                 s = { ...blank(), ...o.journey, scrollModes:o.journey.scrollModes||{}, prefs: { ...defaults, ...o.journey.prefs } };
                 s.prefs.size = Math.min(32, Math.max(16, Number(s.prefs.size) || 28));
                 s.prefs.bibleSize = Math.min(26, Math.max(12, Number(s.prefs.bibleSize) || 18));
+                refreshReadShading();
                 await save();
                 await refreshStudy();
                 settings();
@@ -1314,6 +1321,7 @@ export async function initJourney(ctx) {
     show(s.prefs.quietMode?'bible':'home');
     return {
         settings,
+        isRead, refreshReadShading,
         flush: save,
         exportBackup,
         audioChapter:()=>!!s.prefs.audioChapter,

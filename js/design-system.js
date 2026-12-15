@@ -1,5 +1,10 @@
 // Shared icon geometry and themed confirmations. No native browser dialogs.
 const paths={
+ palette:'<path d="M12 3a9 9 0 1 0 0 18h1.5a1.8 1.8 0 0 0 1.2-3.1 1.5 1.5 0 0 1 1-2.6H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="11" cy="6.8" r=".8"/><circle cx="15.5" cy="7.5" r=".8"/><circle cx="6.8" cy="14.5" r=".8"/>',
+ highlightOff:'<path d="m9 15 9-9 3 3-9 9H9zM9 15l-5 5h5M3 22h18"/><path d="M3 3 21 21" stroke="var(--nl-panel)" stroke-width="4.5"/><path d="M3 3 21 21"/>',
+ deselect:'<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="m9 9 6 6m0-6-6 6"/>',
+ undo2:'<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+
   flame:'<path d="M12 2c1 5-4 6-3 11-2-1-3-3-3-5-2 3-2 5-2 6a8 8 0 0 0 16 0c0-5-4-9-8-12Z"/>',
   trophy:'<path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v3m-4 4h8m-6-1 2-3 2 3"/>',
   clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
