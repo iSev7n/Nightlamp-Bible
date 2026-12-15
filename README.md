@@ -1,3 +1,10 @@
+## 2.7.25 — TWA widget bridge and Android companion support
+
+- Corrected the TWA postMessage handshake: the verified Android origin transfers the MessagePort in the initial window message; the nonce-bearing hello is received on that port.
+- Kept strict page-origin, native-origin, MessagePort, protocol-version, and nonce validation.
+- Synchronized displayed, update-check, service-worker, and release versions at 2.7.25.
+- Added Android Bible Journey widget support using the existing validated snapshot fields.
+
 ## 2.7.24 — Android widget bridge diagnostics
 
 Improves TWA handshake diagnostics, accepts the transferred MessagePort without assuming a particular `MessageEvent.source` value, and reports native snapshot validation failures. No accounts, network relay, or changes to reading data storage. Requires Android 0.3.1 for the matching diagnostic bridge.
