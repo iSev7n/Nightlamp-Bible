@@ -1,3 +1,7 @@
+## 2.7.23 — Android widget bridge (development)
+
+Adds local, origin-checked TWA widget snapshots. No accounts or changes to reading data storage. Requires Android 0.3.0 for native synchronization.
+
 ![Nightlamp Bible](assets/banner.png)
 
 # Nightlamp Bible
