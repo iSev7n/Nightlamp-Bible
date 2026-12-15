@@ -1,4 +1,6 @@
 :root{
+  /* Nightlamp owns its seven palettes; opt out of browser forced-dark color rewriting. */
+  color-scheme: only dark;
   --bg: #1e1e1e;
   --panel: #252526;
   --panel2:#2d2d2d;
@@ -691,3 +693,15 @@ select.input{
   scrollbar-width: thin;
   scrollbar-color: #b5b5b5 #f0f0f0;
 }
+
+
+/* Keep browser controls and embedded surfaces aligned with Nightlamp's selected palette.
+   The `only` keyword prevents Chromium's automatic darkening from rewriting custom themes. */
+:root[data-nl-theme="nightlamp"],
+:root[data-nl-theme="midnight"],
+:root[data-nl-theme="amoled"],
+:root[data-nl-theme="forest"],
+:root[data-nl-theme="dark"] { color-scheme: only dark; }
+
+:root[data-nl-theme="light"],
+:root[data-nl-theme="sepia"] { color-scheme: only light; }

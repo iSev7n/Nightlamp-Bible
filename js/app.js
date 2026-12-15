@@ -1898,7 +1898,13 @@ async function init() {
     $("nl-nav").hidden=false;
   } catch(e) { console.error("Journey initialization failed",e); toast("Journey unavailable; Bible reader remains available."); }
 
-  updateRegistration.then(reg => setupUpdates(reg, {flush:()=>{captureReaderPosition();return journey?.flush();}, backup:journey?()=>journey.exportBackup():null, lastBackup:()=>loadSetting(state.db,"last-backup-export")})).catch(console.warn);
+  updateRegistration.then(reg => setupUpdates(reg, {
+    flush:()=>{captureReaderPosition();return journey?.flush();},
+    backup:journey?()=>journey.exportBackup():null,
+    lastBackup:()=>loadSetting(state.db,"last-backup-export"),
+    safetyBackup:journey?()=>journey.exportSafetyBackup():null,
+    lastSafetyBackup:()=>loadSetting(state.db,"last-safety-backup")
+  })).catch(console.warn);
   window.addEventListener("resize", () => {
     if (!isMobileLayout()) {
       document.body.classList.remove("sidebar-drawer-open");

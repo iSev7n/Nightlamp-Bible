@@ -701,7 +701,11 @@ export async function initJourney(ctx) {
         if(p.quietMode){stopAchievementSound();stopCompletionSound();audio.stop();document.querySelector('.nl-day-celebration')?.remove();}
         el.dataset.nlTheme = p.theme;
         document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--nl-bg').trim() || '#15121f');
-        el.dataset.theme = ['light', 'sepia'].includes(p.theme) ? 'light' : 'dark';
+        const lightPalette = ['light', 'sepia'].includes(p.theme);
+        el.dataset.theme = lightPalette ? 'light' : 'dark';
+        // Explicit `only` color-scheme prevents Chromium/Android from force-darkening
+        // the app's hand-authored theme colors when the device itself is in Dark mode.
+        el.style.colorScheme = lightPalette ? 'only light' : 'only dark';
         el.style.setProperty('--reader-font-size', p.bibleSize + 'px');
         el.style.setProperty('--verse-size', p.size + 'px');
         el.style.setProperty('--verse-font', p.font);
@@ -804,25 +808,38 @@ export async function initJourney(ctx) {
         const content=step===-1?`<h2>Understanding the message</h2><p class="nl-lesson-text">${esc(d.understanding)}</p>${d.keyTruth?`<div class="nl-dev-goal"><small>KEY TRUTH</small><p>${esc(d.keyTruth)}</p></div>`:''}`:step===0?`<div class="nl-eyebrow">QUESTION ${q+1} OF 3</div><div class="nl-reflect-dots">${[0,1,2].map(i=>`<span class="${i<=q?'done':''}"></span>`).join('')}</div><h2>Reflect on the Word</h2><p class="nl-reflect-question">${esc(d.questions[q])}</p><details class="nl-reflect-answer" ${entry.answers[q]?'open':''}><summary>Write a private response (optional)</summary><textarea aria-label="Reflection response" data-reflection="${q}" rows="4" placeholder="Your thoughts…">${esc(entry.answers[q]||'')}</textarea><small>Saved on this device automatically.</small></details>`:step===1?`<h2>A prayer for today</h2><p class="nl-dev-prayer">${esc(d.prayer)}</p>`:`<h2>A word of encouragement</h2><p>${esc(d.encouragement)}</p><div class="nl-dev-goal"><small>TODAY’S GOAL</small><p>${esc(d.goal)}</p></div>`;
         root.innerHTML=`<div class="nl-wrap nl-devotion">${head(esc(p.title),`Day ${planDay+1} · ${['Understand','Reflect','Pray','Take the next step'][step+1]}`,`${esc(d.title)} · ${done?'✓ Day completed · Review':'Scripture reading complete'}`)}<div class="nl-dev-steps">${stages.map(([i,label])=>{const complete=done||i===-2||i<entry.maxStep;return `<button data-action="${i===-2?'dev-read':'dev-stage:'+i}" class="${step===i?'active ':''}${complete?'done':''}" ${i>entry.maxStep&&!done?'disabled':''}>${lessonStepIcon(label, complete)}<span>${label}</span></button>`;}).join('')}</div><section class="nl-card ${step===0?'nl-reflect-single':''}">${content}</section><div class="nl-dev-actions">${btn('← Back','dev-back')}${btn(step===-1?'Continue to reflection →':step===0?(q<2?'Next question →':'Continue to prayer →'):step===1?'Continue to encouragement →':done?'Return to plan':'Complete day ✓','dev-next','primary')}</div></div>`;root.scrollTop=0;
     }
+    const buildBackupPayload = async () => ({
+        format: 'nightlamp-2',
+        backupVersion: 2,
+        appVersion: '2.7.26',
+        createdAt: new Date().toISOString(),
+        origin: location.origin,
+        readerPosition: ctx.readerPosition?.(),
+        journey: s,
+        styles: await getAll(db, stores().VERSE_STYLES),
+        bookmarks: await getAll(db, stores().BOOKMARKS),
+        noteTypes: await loadSetting(db, 'note-types-v1'),
+        highlightPreferences: {favorites:paletteFavorites(),labels:Object.fromEntries(await Promise.all(COLORS.map(async c=>[c,await loadSetting(db,`hlLabel_${c}`)])))}
+    });
+    const downloadBackupPayload = async (payload, prefix='nightlamp') => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${prefix}-${date()}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    };
     const exportBackup = async () => {
-            await save();
-            let payload = {
-                format: 'nightlamp-2',
-                readerPosition: ctx.readerPosition?.(),
-                journey: s,
-                styles: await getAll(db, stores().VERSE_STYLES),
-                bookmarks: await getAll(db, stores().BOOKMARKS),
-                noteTypes: await loadSetting(db, 'note-types-v1'),
-                highlightPreferences: {favorites:paletteFavorites(),labels:Object.fromEntries(await Promise.all(COLORS.map(async c=>[c,await loadSetting(db,`hlLabel_${c}`)])))}
-            };
-            let url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
-            let link = document.createElement('a');
-            link.href = url;
-            link.download = `nightlamp-${date()}.json`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 30000);
-            await saveSetting(db, "last-backup-export", new Date().toISOString());
-            document.dispatchEvent(new Event("nl-backup-exported"));
+        await save();
+        const payload = await buildBackupPayload();
+        await downloadBackupPayload(payload);
+        await saveSetting(db, "last-backup-export", new Date().toISOString());
+        document.dispatchEvent(new Event("nl-backup-exported"));
+    };
+    const exportSafetyBackup = async () => {
+        const payload = await loadSetting(db, 'pre-restore-safety-backup-v1');
+        if (!payload) throw Error('No local safety snapshot is available yet.');
+        await downloadBackupPayload(payload, 'nightlamp-safety');
     };
     // A new devotional day earns a short, theme-aware celebration.
     function celebrateLessonDay(day, goal = false) {
@@ -1201,8 +1218,16 @@ export async function initJourney(ctx) {
                 let o = JSON.parse(await el.files[0].text());
                 if (o.format !== 'nightlamp-2' || !o.journey || !o.journey.prefs || !o.journey.days || !o.journey.read || !o.journey.cycle || !Array.isArray(o.styles) || !Array.isArray(o.bookmarks))
                     throw Error('Invalid backup');
-                if (!await themedInput('Restore backup?', { message: 'Replace journey progress with this backup?', confirmOnly: true }))
+                const backupWhen = o.createdAt ? new Date(o.createdAt).toLocaleString() : 'date not recorded';
+                const backupFrom = o.appVersion || 'an earlier Nightlamp release';
+                if (!await themedInput('Review backup restore', { message: `Backup from ${backupFrom} · ${backupWhen}. Restore will replace journey progress and merge saved study records and bookmarks. Nightlamp first saves a local safety snapshot of this device.`, confirmOnly: true }))
                     return;
+                // Preserve the current device state before any imported record is written.
+                await save();
+                const safetySnapshot = await buildBackupPayload();
+                await saveSetting(db, 'pre-restore-safety-backup-v1', safetySnapshot);
+                await saveSetting(db, 'last-safety-backup', safetySnapshot.createdAt);
+                document.dispatchEvent(new Event('nl-safety-backup-created'));
                 await restoreStudyRows(db, o.styles);
                 await putMany(db, stores().BOOKMARKS, o.bookmarks);
                 if (Array.isArray(o.noteTypes)) {
@@ -1337,6 +1362,7 @@ export async function initJourney(ctx) {
         isRead, refreshReadShading,
         flush: save,
         exportBackup,
+        exportSafetyBackup,
         audioChapter:()=>!!s.prefs.audioChapter,
         audioPrefs:()=>({...audioDefaults,...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]??audioDefaults[k]]))}),
         setAudioPrefs:patch=>{Object.assign(s.prefs,patch);save();},

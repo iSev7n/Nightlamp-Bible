@@ -1,3 +1,16 @@
+# Changelog
+
+## 2.7.26 — Theme compatibility, data protection & update experience
+
+- Prevent Chromium automatic darkening from rewriting Nightlamp's seven custom palettes; Light and Sepia explicitly use a light color scheme while dark palettes explicitly use a dark color scheme.
+- Refresh About & Updates with a modern, theme-aware release panel and clearer update status.
+- Prioritize update notices in-app, check at launch/online/resume, and repeat checks periodically while the app is open.
+- Add versioned backup metadata and create a local safety snapshot before restoring imported progress.
+- Add a download action for the most recent pre-restore safety snapshot.
+- Document local-first transfer behavior: browser profiles remain separate; backups move personal data between them without cloud accounts.
+- Preserve the existing local database, IndexedDB stores, reading progress, notes, highlights, bookmarks, and downloaded study packs during application updates.
+
+
 ## 2.7.25 — TWA widget bridge and Android companion support
 
 - Corrected the TWA postMessage handshake: the verified Android origin transfers the MessagePort in the initial window message; the nonce-bearing hello is received on that port.
