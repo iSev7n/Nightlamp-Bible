@@ -2,7 +2,10 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.7.26";
+const VERSION = "2.8.0";
+const WORKER_URL = new URL(self.location?.href || self.registration.scope);
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const CHANNEL = /\/Nightlamp-Bible(?:\/|$)/i.test(SCOPE_PATH) ? "production" : /\/Nightlamp-Bible-Staging(?:\/|$)/i.test(new URL(self.registration.scope).pathname) || WORKER_URL.searchParams.get("channel") === "staging" ? "staging" : "production";
 const PREFIX = `nightlamp-app:${self.registration.scope}:`;
 const CACHE_NAME = PREFIX + VERSION;
 
@@ -16,6 +19,8 @@ const PRECACHE = [
   "./css/journey.css",
   "./js/design-system.js",
   "./js/journey.js",
+  "./js/streak-evolution.js",
+  "./js/reading-activity.js",
   "./js/native-widget.js",
   "./js/reading-session.js",
   ...Array.from({length:30},(_,i)=>`./assets/journey/day-${String(i+1).padStart(2,'0')}.webp`),
@@ -29,10 +34,12 @@ const PRECACHE = [
   "./data/canon.json",
   "./data/plans.json",
 
+  "./js/environment.js",
   "./js/app.js",
   "./js/reader-position.js",
   "./js/updates.js",
   "./version.json",
+  "./release.json",
   "./update.html",
   "./js/study-library.js",
   "./js/source-credits.js",
@@ -104,9 +111,25 @@ async function fetchRelease() {
     if (!response.ok) throw Error(`Download failed: ${url.pathname}`);
     results.push([url.href, response]);
   }
+  // Verify the actual application shell and runtime, not just release metadata.
+  for (const [url, response] of results) {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/index.html') || url === self.registration.scope) {
+      if (!(await response.clone().text()).includes(`Offline Bible · ${VERSION}`)) throw Error('Application shell version mismatch.');
+    }
+    if (path.endsWith('/js/environment.js')) {
+      if (!(await response.clone().text()).includes(`APP_VERSION = '${VERSION}'`)) throw Error('Application runtime version mismatch.');
+    }
+  }
   // Recheck after downloading, in case a deployment changed midway.
-  const marker = await fetch(new URL('version.json', self.registration.scope), {cache:'no-store'});
-  if (!marker.ok || (await marker.json()).version !== VERSION) throw Error('Release changed during download.');
+  const [marker, manifest] = await Promise.all([
+    fetch(new URL('version.json', self.registration.scope), {cache:'no-store'}),
+    fetch(new URL('release.json', self.registration.scope), {cache:'no-store'})
+  ]);
+  if (!marker.ok || !manifest.ok) throw Error('Release metadata unavailable.');
+  const [versionData, releaseData] = await Promise.all([marker.json(), manifest.json()]);
+  if (versionData.version !== VERSION || releaseData.version !== VERSION) throw Error('Release changed during download.');
+  if (releaseData.channel !== CHANNEL) throw Error('Release channel mismatch.');
   return results;
 }
 async function populate() {
@@ -129,7 +152,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
-  if (event.data?.type === 'GET_VERSION') event.ports[0]?.postMessage({version:VERSION});
+  if (event.data?.type === 'GET_VERSION') event.ports[0]?.postMessage({version:VERSION, channel:CHANNEL});
   if (event.data?.type === 'REPAIR_CACHE') event.waitUntil((async()=>{
     try { await populate(); event.ports[0]?.postMessage({ok:true}); }
     catch(e) { event.ports[0]?.postMessage({ok:false,error:e.message}); }
@@ -140,7 +163,7 @@ self.addEventListener('fetch', event => {
   if(request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const path=url.pathname.slice(scope.pathname.length);
   // Update metadata and the emergency updater must never be served stale.
-  if(path==='version.json' || path==='update.html') {
+  if(path==='version.json' || path==='release.json' || path==='update.html') {
     event.respondWith(fetch(request,{cache:'no-store'})); return;
   }
   if(path.startsWith('data/original/') || path.startsWith('data/study/')) return;
@@ -158,5 +181,16 @@ self.addEventListener('fetch', event => {
       }
       return response;
     } catch {return new Response('Offline',{status:503});}
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clientsList) {
+      if ('focus' in client) { await client.focus(); return; }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(self.registration.scope);
   })());
 });

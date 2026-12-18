@@ -1464,6 +1464,14 @@ body.nl-quiet #nl-settings-menu [data-settings-page='goals'],body.nl-quiet #nl-s
 }
 .nl-data-actions { margin-top:10px; }
 
+.nl-update-badges { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.nl-update-channel { padding:5px 8px; border-radius:999px; border:1px solid var(--nl-border); color:var(--nl-muted); font-size:9px; font-weight:900; letter-spacing:.1em; white-space:nowrap; }
+.nl-release-notes { margin-top:12px; padding:10px 11px; border:1px solid var(--nl-border); border-radius:12px; background:color-mix(in srgb,var(--nl-bg) 35%,var(--nl-panel)); }
+.nl-release-notes summary { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--nl-text); font-size:12px; font-weight:800; cursor:pointer; }
+.nl-release-notes summary span { color:var(--nl-muted); font-size:10px; font-weight:700; }
+.nl-release-notes ul { margin:10px 0 0; padding-left:18px; color:var(--nl-muted); font-size:11px; line-height:1.55; }
+.nl-release-notes li + li { margin-top:5px; }
+
 .nl-update-banner {
   position:fixed;
   z-index:1000;
@@ -1516,4 +1524,48 @@ body.nl-quiet #nl-settings-menu [data-settings-page='goals'],body.nl-quiet #nl-s
   .nl-update-head { align-items:flex-start; }
   .nl-update-chip { font-size:9px; padding:5px 7px; }
   .nl-update-actions .nl-button { flex:1 1 auto; }
+}
+
+/* Living Flame. Theme owns the background; only the flame and its embers move. */
+.nl-streak-heading{display:grid;grid-template-columns:clamp(96px,32vw,132px) minmax(0,1fr);gap:12px;align-items:center;margin:6px 0 14px;min-width:0}
+.nl-streak-flame{display:block;min-width:0;isolation:isolate}
+.nl-streak-flame>svg{display:block;width:100%;height:auto;overflow:visible}
+.nl-streak-copy{min-width:0}
+.nl-streak .nl-streak-copy h2{display:block;font-size:clamp(22px,6.4vw,35px);line-height:1.08;margin:0 0 5px;overflow-wrap:anywhere}
+.nl-streak-copy p{margin:0 0 5px;color:var(--nl-muted);font-size:13px}
+.nl-streak-copy small{display:block;font-size:11px;line-height:1.35;color:var(--nl-muted);margin-top:3px}
+.nl-evolution-name{font-size:13px;color:var(--nl-text);display:block}
+.nl-cycle-label{font-size:12px}
+.nl-streak .nl-week{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 18px}
+.nl-cycle-day{min-width:0}
+.nl-cycle-day small{font-size:10px}
+.nl-streak .nl-week .nl-check-wrap{position:relative;display:block;width:min(32px,100%);height:auto;aspect-ratio:1;background:none;border:0;isolation:isolate;box-shadow:none;animation:none}
+.nl-check-circle{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--nl-border);background:color-mix(in srgb,var(--nl-muted) 10%,var(--nl-panel));color:var(--nl-muted);font-size:15px;font-weight:700;line-height:1}
+.nl-streak .nl-week .done .nl-check-circle{background:color-mix(in srgb,var(--flame-accent) 17%,var(--nl-panel));border:1.6px solid var(--flame-accent);color:var(--flame-accent);box-shadow:0 0 6px color-mix(in srgb,var(--flame-accent) 28%,transparent)}
+:root[data-nl-theme=light] .nl-streak .nl-week .done .nl-check-circle,:root[data-nl-theme=sepia] .nl-streak .nl-week .done .nl-check-circle{color:color-mix(in srgb,var(--flame-outer) 80%,black);border-color:var(--flame-outer)}
+.nl-streak[data-week-one="true"] .nl-week .done .nl-check-circle{border-width:1px;box-shadow:none;background:color-mix(in srgb,var(--flame-accent) 10%,var(--nl-panel))}
+.nl-streak[data-check-tier="2"] .nl-week .done .nl-check-circle{box-shadow:0 0 6px color-mix(in srgb,var(--flame-accent) 35%,transparent)}
+.nl-streak[data-check-tier="3"] .nl-week .done .nl-check-circle{border-width:1.8px;box-shadow:0 0 8px color-mix(in srgb,var(--flame-accent) 42%,transparent)}
+.nl-streak[data-check-tier="4"] .nl-week .done .nl-check-circle{border-width:2px;box-shadow:0 0 9px color-mix(in srgb,var(--flame-accent) 50%,transparent)}
+.nl-streak .nl-week .nl-check-ember{position:absolute;z-index:2;width:var(--sz);height:calc(var(--sz)*1.7);left:var(--x);top:var(--y);border-radius:65% 35% 65% 45%;background:linear-gradient(0deg,var(--flame-outer),var(--flame-accent) 60%,var(--flame-core));box-shadow:0 0 4px var(--flame-accent);opacity:.9;pointer-events:none;animation:nl-check-ember-rise var(--dur) ease-out var(--delay) infinite}
+@keyframes nl-check-ember-rise{0%{opacity:0;transform:translate(0,5px) rotate(-22deg)}18%{opacity:.95}72%{opacity:.65}100%{opacity:0;transform:translate(var(--drift),-13px) rotate(12deg)}}
+.nl-living-ember{animation:nl-living-ember-rise var(--dur) ease-in-out var(--delay) infinite;transform-origin:50% 50%;transform-box:fill-box}
+@keyframes nl-living-ember-rise{0%{opacity:0;transform:translate(0,15px) scale(.65)}22%{opacity:.95}68%{opacity:.65}100%{opacity:0;transform:translate(var(--drift),-25px) scale(.55)}}
+.nl-streak .nl-goal-track>i{background:linear-gradient(90deg,var(--flame-outer),var(--flame-accent),var(--flame-core))}
+.nl-streak .nl-fire{left:clamp(8px,var(--progress),calc(100% - 8px));filter:drop-shadow(0 0 5px color-mix(in srgb,var(--flame-accent) 70%,transparent))}
+.nl-streak .nl-fire svg{animation:nl-evolved-flame var(--flame-duration) ease-in-out infinite}
+.nl-streak[data-goal-complete="true"] .nl-goal-track>i{box-shadow:0 0 8px color-mix(in srgb,var(--flame-accent) 70%,transparent)}
+.nl-streak[data-active="false"] .nl-streak-flame>svg{opacity:.78}
+@keyframes nl-evolved-flame{0%,100%{transform:scale(.97,1.02) rotate(-2deg)}50%{transform:scale(1.025,.98) rotate(2deg)}}
+.nl-streak[data-motion="false"] :is(.nl-fire svg,.nl-check-ember,.nl-living-ember),.nl-streak-motion-off .nl-streak :is(.nl-fire svg,.nl-check-ember,.nl-living-ember){animation:none;opacity:.72}
+.nl-streak-motion-off .nl-streak .nl-goal-track>i{transition:none}
+@media(prefers-reduced-motion:reduce){.nl-streak :is(.nl-fire svg,.nl-check-ember,.nl-living-ember){animation:none;opacity:.72}.nl-streak .nl-goal-track>i{transition:none}}
+@media(max-width:360px){.nl-streak-heading{gap:9px}.nl-streak .nl-streak-copy h2{font-size:22px}.nl-streak .nl-week{gap:3px}}
+
+/* Suppress the native transient blue tap overlay only in word editing surfaces.
+   The app's explicit gold selection, saved highlights and focus rings remain. */
+.nl-word-interactive,.nl-word-interactive *, .nl-inline-editing,.nl-inline-editing *,
+.nl-inline-palette,.nl-inline-palette *, #verses .verse, .nl-scripture:has(.nl-word-interactive),
+.ws-dialog .ws-words,.ws-dialog .ws-word,.ws-dialog .ws-word *{
+  -webkit-tap-highlight-color:transparent;
 }

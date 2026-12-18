@@ -1,4 +1,68 @@
+## 2.8.0 — Living Flame · Production release
+
+- Promote tested staging features to the production channel. Existing production reading data storage and backup format remain unchanged.
+- Evolve the flame with quicker early growth, weekly colors, increasingly detailed outlined flames, separate ember motion around stationary completed checks, and up to three overlapping annual flames.
+- Reset only the visual week at each seven-day boundary; today's goal and total streak are retained.
+- Four resizable Android widgets, theme and streak-color synchronization, and a backward-compatible production TWA handshake (Android 0.3.4 and 0.4.0).
+- Lifetime Books Completed, improved update and backup controls, word-selection polish and all previous staging fixes.
+
+See [production release and device checklist](docs/PRODUCTION-RELEASE.md).
+
+## 2.7.33 — Streak evolutions and final staging release candidate
+
+- Enlarge the daily rhythm flame; add a new palette and ember treatment every seven consecutive completed goal days.
+- Keep the seven custom theme backgrounds unchanged; completed day indicators and goal bar use the active flame palette.
+- Add a Streak animations preference and respect reduced motion. Incomplete goals stay incomplete and do not advance evolution.
+- Replace the Reading Activity Bible journeys metric with a lifetime distinct Books completed count. Keep the detailed Bible journey round counter and all saved data.
+- Suppress transient native tap highlight on interactive word selection, retaining selected/saved highlight styling.
+- Send the derived book count and active flame accent in the existing validated staging snapshot (protocol v1).
+- Coordinate with Android Staging 0.1.5. No production deployment or data migration.
+
+## 2.7.32 — Native bridge startup recovery
+
+- Capture early TWA port transfers and report web readiness.
+- Preserve nonce checks and staging isolation.
+
+## 2.7.31 — Staging Android synchronization
+
+- Restore native Reading Activity metrics; staging-only handshake and acknowledged snapshots.
+- Opt out of browser automatic darkening for all custom palettes.
+
+# Nightlamp Bible Staging — 2.7.30
+
+- Aligned application shell, runtime, service worker and release metadata versions.
+- Recover update prompts when the newer service worker is already active.
+- Show download and retry status and recheck pending updates while online.
+- Validate downloaded shell and runtime before activating a release.
+- Preserve local reading data and retain staging isolation.
+- Retain 2.7.29 Android widget bridge and reading activity changes.
+
+# Nightlamp Bible Staging — 2.7.29
+
+- Fixed Android Staging native-widget bridge path validation.
+- Added Reading Activity metrics to the native widget snapshot: time in Scripture, active days, unique verses, Bible journeys, completed plans, and chapters read.
+- Removed the stylesheet's `color-scheme: only dark` override so browser controls can follow the active device/theme color scheme instead of being forced dark.
+
 # Changelog
+
+## 2.7.28 — Development update system
+
+- Add a structured `release.json` manifest containing version, channel, publication date and user-facing release notes.
+- Identify the active release channel as Staging or Production in the updater; reject metadata or service-worker channel mismatches.
+- Add an optional browser notification preference for update announcements. Notifications are only sent after the user grants permission.
+- Keep in-app update notices and automatic checks on launch, reconnect, app resume and periodically while the app is open.
+- Add a service-worker notification click handler that returns the user to Nightlamp.
+- Keep update metadata network-fresh and preserve all reading data and downloaded study resources.
+- Background checks require Nightlamp to be open; GitHub Pages does not provide server push when the browser is closed.
+
+## 2.7.27 — Staging environment isolation
+
+- Detect the Staging GitHub Pages path and use a separate IndexedDB database (`nightlamp_bible_staging`); the Production database name remains unchanged.
+- Separate reader-position and original-language recent-search localStorage keys between Staging and Production.
+- Separate optional STEP original-language and Tyndale study Cache Storage namespaces.
+- Keep the service-worker cache isolated by its existing registration-scope prefix and bump the Staging worker/release version to 2.7.27.
+- Label the Staging app and installed PWA clearly so development builds are not mistaken for Production.
+- Support `?nl-env=staging` when running a local development copy from a root path.
 
 ## 2.7.26 — Theme compatibility, data protection & update experience
 

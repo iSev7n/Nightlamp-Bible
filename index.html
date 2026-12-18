@@ -4,7 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#15121f" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="only light" />
+  <script>
+    // Capture Chrome's one-shot port transfer before asynchronous app startup.
+    window.__nightlampEarlyPorts = [];
+    window.__nightlampEarlyListener = function(event) {
+      if (event.ports && event.ports.length) {
+        window.__nightlampEarlyPorts.push(event);
+        console.info('[NightlampNative] early port transfer', event.origin);
+      }
+    };
+    window.addEventListener('message', window.__nightlampEarlyListener);
+  </script>
   <title>Nightlamp Bible</title>
 
   <link rel="preload" as="image" href="./assets/logo.png" />
@@ -43,7 +54,7 @@
       <img src="./assets/logo.png" alt="Nightlamp Bible" class="app-logo" />
       <div>
         <div class="apptitle-main">Nightlamp</div>
-        <div class="apptitle-sub">Offline Bible · 2.7.26</div>
+        <div class="apptitle-sub">Offline Bible · 2.8.0</div>
       </div>
     </div>
 
@@ -323,7 +334,7 @@
             <img src="./assets/logo.png" alt="Nightlamp lantern and open Bible logo" width="64" height="64" loading="lazy">
             <div class="nl-about-copy">
               <span class="nl-about-eyebrow">OFFLINE SCRIPTURE &amp; STUDY</span>
-              <h3>Nightlamp Bible <span class="nl-about-version">2.7.26</span></h3>
+              <h3>Nightlamp Bible <span class="nl-about-version">2.8.0</span></h3>
               <p>Read, study and keep your journey close — even offline.</p>
             </div>
           </div>

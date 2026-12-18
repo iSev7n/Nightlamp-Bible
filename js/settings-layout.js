@@ -20,7 +20,7 @@ export function renderReadingSettings(p,esc,btn){
  <p class="nl-settings-footnote">Use the gear in the reader to return here at any time.</p></section>
  <section class="nl-card nl-settings" data-settings-section="goals"><h2>Your daily rhythm</h2><label>Daily verse goal <input type="number" min="1" max="500" data-pref="goal" value="${p.goal}"></label>
  <p class="nl-settings-footnote">Bible and Scroll count toward one goal. Changes apply tomorrow if today's reading has begun.</p>
- ${toggle('goalCelebration','Daily goal celebration','A short animation when you reach your goal.')}${toggle('animations','Achievement notifications','Celebrate reading milestones as you go.')}</section>
+ ${toggle('goalCelebration','Daily goal celebration','A short animation when you reach your goal.')}${toggle('streakMotion','Streak animations','Animate your flame and completed days.')}${toggle('animations','Achievement notifications','Celebrate reading milestones as you go.')}</section>
  <section class="nl-card nl-settings" data-settings-section="goals"><h2>Celebration sounds</h2>
  ${toggle('achievementSound','Achievement sound','Play a sound for new milestones.')}
  <label>Achievement volume <output id="nl-achievement-volume">${p.achievementVolume}%</output><input aria-label="Achievement volume" type="range" min="0" max="100" step="5" data-pref="achievementVolume" value="${p.achievementVolume}"></label>

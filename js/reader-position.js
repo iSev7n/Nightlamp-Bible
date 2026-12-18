@@ -1,5 +1,6 @@
-// Independent Bible Reader location; no database schema changes.
-export const READER_POSITION_KEY = 'nightlamp-reader-position-v1';
+// Independent Bible Reader location; keep staging progress separate on GitHub Pages.
+import { scopedName } from './environment.js';
+export const READER_POSITION_KEY = scopedName('nightlamp-reader-position-v1');
 export function normalizeReaderPosition(value, chapters) {
   if (!value || !Object.hasOwn(chapters, value.book)) return null;
   const chapter = Number(value.chapter), verse = Number(value.verse);

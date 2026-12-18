@@ -1,0 +1,14 @@
+{
+  "version": "2.8.0",
+  "channel": "production",
+  "title": "Living Flame · Official Release",
+  "publishedAt": "2026-12-17",
+  "notes": [
+    "Living Flame: faster growth, new weekly colors, gradually outlined flames and up to three overlapping annual flames. Each completed seven-day streak cycle resets the week checks, not your streak.",
+    "Completed circles stay still; rising embers begin in week two. Animation controls and reduced-motion support are included.",
+    "Reading Activity counts lifetime Books Completed from existing Scripture history; no history is reset.",
+    "Four Android widgets: Verse of the Day, Discover Scripture, Bible Journey and Reading Stats, with responsive sizing, theme sync and SVG-style icons.",
+    "Improved update notifications, data-protection settings, local backups and native widget synchronization.",
+    "Preserves existing themes, notes, highlights, bookmarks, reading progress, plans and settings."
+  ]
+}

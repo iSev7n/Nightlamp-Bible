@@ -1,6 +1,7 @@
+import {scopedName} from './environment.js';
 import {creditButton} from './source-credits.js';
 import {iconButton,icon} from './design-system.js';
-const base='./data/study/', cacheName='nl-tyndale-study-v1';
+const base='./data/study/', cacheName=scopedName('nl-tyndale-study-v1');
 const memo=new Map();
 async function resource(file){if(!/^[\w-]+\.json$/.test(file))throw Error('Invalid resource');if(!memo.has(file)){memo.set(file,(async()=>{const url=new URL(base+file,document.baseURI);const cache=globalThis.caches?await caches.open(cacheName):null;let r=await cache?.match(url);if(!r){r=await fetch(url);if(!r.ok)throw Error('Study resource unavailable');try{await cache?.put(url,r.clone());}catch{}}return r.json();})().catch(e=>{memo.delete(file);throw e;}));}return memo.get(file);}
 // Match dictionary headwords, not arbitrary substrings or inferred source-language alignments.

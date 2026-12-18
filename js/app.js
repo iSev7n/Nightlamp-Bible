@@ -1,3 +1,4 @@
+import { APP_ENV } from './environment.js';
 import { normalizeReaderPosition, readReaderPosition, writeReaderPosition, visibleReaderPosition, restoreReaderPosition } from './reader-position.js';
 import { setupUpdates } from './updates.js';
 import { audio, audioDefaults, setupAudio } from './audio.js';
@@ -489,7 +490,7 @@ function renderTimelineInto(targetEl) {
 
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
-  try { return await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}); }
+  try { const localStaging = APP_ENV === "staging" && !/\/Nightlamp-Bible-Staging(?:\/|$)/i.test(location.pathname); const workerUrl = localStaging ? "./sw.js?channel=staging" : "./sw.js"; return await navigator.serviceWorker.register(workerUrl, {updateViaCache:"none"}); }
   catch(e) { console.warn("Nightlamp service worker registration failed",e); }
 }
 

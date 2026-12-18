@@ -1,3 +1,5 @@
+import { streakEvolution, renderStreakCard } from './streak-evolution.js';
+import { lifetimeCompletion } from './reading-activity.js';
 import { connectNativeWidget } from './native-widget.js';
 import {renderReadingSettings} from './settings-layout.js';
 import { ReaderPace, ReadingSession, readingSeconds, readingTarget, visibleVerse, dailyArtworkIndex } from './reading-session.js';
@@ -26,7 +28,6 @@ const shift = (s, n) => {
     return date(new Date(y, m - 1, d + n, 12));
 };
 const bar = (n, t) => `<div class="nl-bar"><i style="width:${Math.min(100, 100 * n / Math.max(1, t))}%"></i></div>`;
-const goalBar = (n, t) => `<div class="nl-goal-track" role="progressbar" aria-label="Today's goal" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${Math.min(n, t)}" style="--progress:${Math.min(100, 100 * n / Math.max(1, t))}%"><i></i><span class="nl-fire" aria-hidden="true"><svg viewBox="0 0 32 40"><path fill="#f59e42" d="M17 1c2 12 13 14 13 25a14 14 0 0 1-28 0c0-8 5-13 9-17-1 9 3 11 3 11 4-7 4-12 3-19Z"/><path fill="#ffe0a0" d="M17 18c1 7 7 10 7 15a8 8 0 0 1-16 0c0-5 4-8 9-15Z"/></svg></span></div>`;
 function themedInput(title, { message = '', value = '', options = null, confirmOnly = false } = {}) {
     return new Promise(resolve => {
         const d = $('nl-input-dialog'), f = $('nl-input-form'), field = $('nl-input-field');
@@ -73,6 +74,7 @@ const defaults = {
     quietMode: false,
     quietNumbers: true,
     goalCelebration: true,
+    streakMotion: true,
     redLetters:false,
     ...audioDefaults,
     size: 28,
@@ -162,7 +164,6 @@ function updateActionIcons(style, translation, verse) {
         noteButton.title = active ? 'Edit saved note' : 'Add note';
     }
 }
-const streakColor = '#ffa379';
 function metricIcon(name, color) {
     return `<span class="nl-metric-icon" style="--metric-color:${color}">${icon(name)}</span>`;
 }
@@ -463,12 +464,13 @@ export async function initJourney(ctx) {
         else if (page === 'journey')
             journey();
     }
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { if (page === 'home') home(); });
     function home() {
+        const count = streak();
         let x = stats(), d = today(), n = Object.keys(d.refs).length, next = A.find(a => a.cat === 'Streaks' && !s.earned[a.id]), active = plans.find(p => !isComingSoon(p) && s.plans[p.id] && s.plans[p.id].done.length < p.days.length);
-        root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}<section class="nl-card nl-streak"><div class="nl-eyebrow">YOUR DAILY RHYTHM</div><h2>${metricIcon('flame', streakColor)}<span>${streak()} day streak</span></h2><p>Personal best · ${s.best} days</p><div class="nl-week">${Array.from({ length: 7 }, (_, i) => {
-            let day = shift(date(), i - 6);
-            return `<div><small>${new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</small><span class="${s.days[day]?.done ? 'done' : ''}">${s.days[day]?.done ? '✓' : '<i aria-hidden="true"></i>'}</span></div>`;
-        }).join('')}</div><div class="nl-line"><b>Today's goal</b><span>${n} / ${d.goal} verses</span></div>${goalBar(n, d.goal)}</section><section class="nl-hero" style="--journey-image:url('${esc(new URL(`./assets/journey/day-${String(dailyArtworkIndex()).padStart(2,'0')}.webp`,document.baseURI).href)}')"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
+        root.innerHTML = `<div class="nl-wrap">${head('', 'Welcome back.', 'A new day. A new opportunity in the Word.')}${renderStreakCard({count, best:s.best, todayRead:n, goal:d.goal, done:d.done,
+            motion:s.prefs.streakMotion !== false
+        })}<section class="nl-hero" style="--journey-image:url('${esc(new URL(`./assets/journey/day-${String(dailyArtworkIndex()).padStart(2,'0')}.webp`,document.baseURI).href)}')"><div class="nl-eyebrow">CONTINUE YOUR JOURNEY</div><h2>Salvation Scroll</h2><p>Continue from ${esc(refs[s.position]?.replace(/\|(\d+)\|(\d+)/, ' $1:$2') || 'Genesis 1:1')} · ${esc(ctx.translation())}</p>${btn('Continue reading →', 'continue', 'primary')}</section><div class="nl-grid two"><section class="nl-card"><small>BIBLE JOURNEY</small><h2>${(100 * Object.keys(s.cycle).length / refs.length).toFixed(1)}%</h2>${bar(Object.keys(s.cycle).length, refs.length)}${btn('Explore journey', 'journey')}</section><section class="nl-card"><small>ACHIEVEMENTS</small><h2>${Object.keys(s.earned).length} / ${A.length}</h2>${bar(Object.keys(s.earned).length, A.length)}${btn('View collection', 'achievements')}</section></div>${dailyCard()}${active ? `<section class="nl-card nl-plan-cover" style="--plan-image:url(./${esc(active.artwork)})"><small>ACTIVE PLAN</small><h2>${esc(active.title)}</h2>${planSummary(active)}${btn('Continue plan', 'resume:' + active.id, 'primary')}</section>` : `<section class="nl-card"><h2>Find Scripture for your season.</h2>${btn('Explore reading plans', 'plans')}</section>`}${next ? `<section class="nl-card"><small>NEXT STREAK MILESTONE</small><h3>${next.name}</h3>${bar(s.best, next.target)}<p>${s.best} / ${next.target} days</p></section>` : ''}<p class="nl-muted">Your progress celebrates reading habits, not your standing with God.</p></div>`;
     }
     const dailyRefs = ['Psalms|119|105', 'John|14|27', 'Philippians|4|13', 'Psalms|46|10', 'Matthew|11|28', 'Isaiah|41|10', 'Romans|8|1', 'Proverbs|3|5', 'Psalms|118|24', 'Romans|8|28', 'John|3|16', 'Psalms|23|1', 'James|1|5', 'Hebrews|11|1'];
     function dailyRef() {
@@ -636,27 +638,18 @@ export async function initJourney(ctx) {
         }
         root.innerHTML = `<div class="nl-wrap">${head('GUIDED SCRIPTURE', 'Find a plan', 'Find Scripture for your season of life.')}<div class="nl-ach-tabs nl-plan-tabs">${['active', 'discover', 'completed'].map(t => btn(t[0].toUpperCase() + t.slice(1), 'plan-tab:' + t, planTab === t ? 'primary' : '')).join('')}</div><div class="nl-filters"><select id="nl-plan-filter" aria-label="Plan category">${cats.map(c => `<option ${c === planFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="nl-grid two nl-plan-grid ${planTab === 'active' ? 'active-plans' : ''}">${plans.filter(p => planTabMatches(p, s.plans[p.id], planTab) && (planFilter === 'All' || p.category === planFilter) && p.title.toLowerCase().includes(planQuery.toLowerCase())).map((p, i) => `<section class="nl-card nl-plan nl-plan-cover" style="--plan-image:url(./${esc(p.artwork)})"><small>${esc(p.category)} · ${p.days.length} days</small><h3>${esc(p.title)}</h3>${!isComingSoon(p) && s.plans[p.id] ? planSummary(p) : ''}${isComingSoon(p) ? comingSoonButton() : planTab === 'active' ? `<div class="nl-plan-card-actions">${btn('Continue plan', 'resume:' + p.id, 'primary')}${btn('Details', 'plan:' + p.id)}</div>` : btn('Explore plan', 'plan:' + p.id)}</section>`).join('') || '<p class="nl-muted">No matching plans in this section.</p>'}</div></div>`;
     }
-    function chaptersRead() {
-        // Lifetime distinct chapters remain complete when another journey begins.
-        let count=0;
-        for(const book of books) {
-            for(const [chapter, verses] of Object.entries(canon[book])) {
-                if(verses.every(verse=>s.read[`${book}|${chapter}|${verse}`])) count++;
-            }
-        }
-        return count;
-    }
     function activityCards(x) {
+        const lifetime = lifetimeCompletion(canon, s.read);
         let days = Array.from({ length: activityPeriod }, (_, i) => shift(date(), i - activityPeriod + 1)), counts = days.map(d => Object.keys(s.days[d]?.refs || {}).length), max = Math.max(1, ...counts), total = counts.reduce((a, b) => a + b, 0);
         const tiles = [
-            ['flame', streakColor, 'Current streak', streak() + ' days'],
+            ['flame', streakEvolution(streak()).accent, 'Current streak', streak() + ' days'],
             ['trophy', '#ffcf78', 'Longest streak', s.best + ' days'],
             ['clock', '#98ccff', 'Time in Scripture', Math.floor(s.seconds / 3600) + 'h ' + Math.floor(s.seconds / 60) % 60 + 'm'],
             ['calendarCheck', '#8cdec5', 'Active days', x.active],
             ['bookmark', '#d8adff', 'Unique verses', x.unique.toLocaleString()],
-            ['route', '#a2b6ff', 'Bible journeys', s.rounds],
+            ['dictionary', '#a2b6ff', 'Books completed', lifetime.booksCompleted],
             ['clipboardCheck', '#9fe3a6', 'Plans completed', x.plans.length],
-            ['book', '#ffc0ce', 'Chapters read', chaptersRead().toLocaleString()]
+            ['book', '#ffc0ce', 'Chapters read', lifetime.chaptersRead.toLocaleString()]
         ];
         let calDays = Array.from({ length: 91 }, (_, i) => shift(date(), i - 90));
         return `<h2>Reading activity</h2><div class="nl-grid two nl-metrics">${tiles.map(([name, color, label, value]) => `<section class="nl-card">${metricIcon(name, color)}<strong>${value}</strong><small>${label}</small></section>`).join('')}</div><section class="nl-card"><div class="nl-line"><b>Verses read</b><div class="nl-ach-tabs">${btn('Week', 'activity:7', activityPeriod === 7 ? 'primary' : '')}${btn('Month', 'activity:30', activityPeriod === 30 ? 'primary' : '')}</div></div><h2>${total.toLocaleString()} <small>verses</small></h2><div class="nl-chart-frame"><div class="nl-chart" data-days="${activityPeriod}" data-digits="${String(max).length}" role="img" aria-label="${days.map((d, i) => d + ': ' + counts[i]).join('; ')}">${counts.map((n, i) => `<div class="nl-chart-col"><span class="nl-chart-bar ${i === counts.length - 1 ? 'today' : ''}" style="height:${(n ? Math.max(1, n / max * 100) : 0)}%" title="${days[i]}: ${n} verses"><span class="nl-chart-count">${n}</span></span><small>${activityPeriod === 7 ? new Date(days[i] + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }) : days[i].slice(-2)}</small></div>`).join('')}</div></div><small>Daily distinct verses · ${activityPeriod} days</small></section><section class="nl-card"><h3>Scripture calendar</h3><p class="nl-muted">Last 13 weeks · gold marks a completed goal</p><div class="nl-calendar">${calDays.map(d => {
@@ -695,6 +688,7 @@ export async function initJourney(ctx) {
     function applyAppearance() {
         let p = s.prefs, el = document.documentElement;
         document.body.classList.toggle('nl-quiet', !!p.quietMode);
+        document.body.classList.toggle('nl-streak-motion-off', p.streakMotion === false);
         if (p.quietMode) $('panelReader').querySelector('.nav-right').append(quietSettings);
         else quietSettings.remove();
         document.body.classList.toggle('nl-quiet-no-numbers', !p.quietNumbers);
@@ -705,7 +699,8 @@ export async function initJourney(ctx) {
         el.dataset.theme = lightPalette ? 'light' : 'dark';
         // Explicit `only` color-scheme prevents Chromium/Android from force-darkening
         // the app's hand-authored theme colors when the device itself is in Dark mode.
-        el.style.colorScheme = lightPalette ? 'only light' : 'only dark';
+        el.style.colorScheme = 'only light';
+        document.dispatchEvent(new Event('nightlamp-theme-changed'));
         el.style.setProperty('--reader-font-size', p.bibleSize + 'px');
         el.style.setProperty('--verse-size', p.size + 'px');
         el.style.setProperty('--verse-font', p.font);
@@ -776,6 +771,7 @@ export async function initJourney(ctx) {
         if (['completionSound','completionVolume'].includes(k) && !v) stopCompletionSound();
         if ((k === 'achievementSound' || k === 'animations' || k === 'achievementVolume') && !v) stopAchievementSound({ achievementOnly: true });
         applyAppearance();
+        if (k === 'streakMotion' && page === 'home') home();
         save();
     }
     let devotionalStep = 0;
@@ -811,7 +807,7 @@ export async function initJourney(ctx) {
     const buildBackupPayload = async () => ({
         format: 'nightlamp-2',
         backupVersion: 2,
-        appVersion: '2.7.26',
+        appVersion: '2.8.0',
         createdAt: new Date().toISOString(),
         origin: location.origin,
         readerPosition: ctx.readerPosition?.(),
@@ -847,6 +843,13 @@ export async function initJourney(ctx) {
         document.querySelector('.nl-day-celebration')?.remove();
         const overlay = document.createElement('div');
         overlay.className = 'nl-day-celebration';
+        const evolution = goal && day > 0 && (day % 7 === 0 || [365,366,730,731,1095].includes(day)) ? streakEvolution(day) : null;
+        if (evolution) {
+            overlay.style.setProperty('--seal', evolution.accent);
+            overlay.style.setProperty('--seal-ink', '#15121f');
+            overlay.style.setProperty('--spark', evolution.core);
+        }
+
         overlay.setAttribute('role', 'status');
         overlay.innerHTML = `<div class="nl-day-celebration-inner">
             <svg viewBox="0 0 160 160" aria-hidden="true">
@@ -855,7 +858,7 @@ export async function initJourney(ctx) {
                 <path class="nl-day-check" d="M56 80l16 16 32-34"/>
                 ${[[25,33],[133,28],[142,100],[31,126],[112,122]].map(([x,y],i)=>`<path class="nl-day-spark" style="--spark-delay:${i*90}ms" d="M${x} ${y-8}l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5Z"/>`).join('')}
             </svg>
-            <strong>${goal ? "Today’s goal complete!" : `Day ${day} completed!`}</strong>
+            <strong>${evolution ? evolution.name + ' unlocked!' : goal ? "Today’s goal complete!" : `Day ${day} completed!`}</strong>
             <span>${goal ? `${today().goal} verses · ${day} day${day===1?'':'s'} of faithful reading` : 'Keep walking in the Word.'}</span>
         </div>`;
         document.body.append(overlay);
@@ -1065,7 +1068,7 @@ export async function initJourney(ctx) {
             devotionalStep=p.lessons[planDay].understanding?-1:0;show('plans');renderDevotion();return;
         }
         if (a === 'reset-prefs') {
-            s.prefs = { ...defaults, quietMode:s.prefs.quietMode, quietNumbers:s.prefs.quietNumbers, goalCelebration:s.prefs.goalCelebration, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume, completionSound: s.prefs.completionSound, completionVolume: s.prefs.completionVolume };
+            s.prefs = { ...defaults, quietMode:s.prefs.quietMode, quietNumbers:s.prefs.quietNumbers, goalCelebration:s.prefs.goalCelebration, streakMotion:s.prefs.streakMotion, ...Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,s.prefs[k]])), goal: s.prefs.goal, animations: s.prefs.animations, achievementSound: s.prefs.achievementSound, achievementVolume: s.prefs.achievementVolume, completionSound: s.prefs.completionSound, completionVolume: s.prefs.completionVolume };
             save();
             settings();
             return;
@@ -1345,11 +1348,13 @@ export async function initJourney(ctx) {
         const day = date(), translation = ctx.translation(), ref = dailyRef();
         const verse = await fetchVerse(ref, translation).catch(() => null);
         if (day !== date() || translation !== ctx.translation()) throw Error('Snapshot changed');
+        const x = stats();
         const d = today(), active = plans.find(p => !isComingSoon(p) && s.plans[p.id] && nextDay(p) >= 0);
         const i = active ? nextDay(active) : -1;
         const [b,c,v] = ref.split('|');
         return { day, theme:s.prefs.theme, translation, reference:`${b} ${c}:${v}`, verse:verse?.text || '',
           todayRead:Object.keys(d.refs).length, goal:d.goal, streak:streak(), best:s.best,
+          timeInScripture:Math.floor(s.seconds/60), activeDays:x.active, uniqueVerses:x.unique, bibleJourneys:s.rounds, plansCompleted:x.plans.length, ...lifetimeCompletion(canon, s.read), streakColor:streakEvolution(streak()).accent,
           completion:Math.min(100,100*Object.keys(s.cycle).length/refs.length), achievements:Object.keys(s.earned).length, achievementTotal:A.length,
           plan:active ? {title:active.title, day:i+1, totalDays:active.days.length, ...planProgress(active,i)} : null };
     });

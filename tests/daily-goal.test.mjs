@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {icon} from '../js/design-system.js';
+import {streakEvolution} from '../js/streak-evolution.js';
+import {lifetimeCompletion} from '../js/reading-activity.js';
 const source=fs.readFileSync(new URL('../js/journey.js',import.meta.url),'utf8');
 function fixture(){
  const day={refs:{},seconds:0,goal:10,done:false},celebrations=[];
@@ -53,9 +55,9 @@ test('Quiet Place and unopened highlight dialogs leave Journey untouched',()=>{
 });
 test('activity shows completed plans, lifetime complete chapters and each daily count',()=>{
  for(const activityPeriod of [7,30]){
-   const context={icon,activityPeriod,books:['A'],canon:{A:{1:[1,2],2:[1,2]}},s:{read:{'A|1|1':true,'A|1|2':true,'A|2|1':true},cycle:{},days:{'2026-01-31':{refs:{a:true,b:true}}},best:1,rounds:0,seconds:0},streak:()=>1,btn:()=>'',date:()=> '2026-01-31',shift:(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10)};
+   const context={icon,streakEvolution,lifetimeCompletion,activityPeriod,books:['A'],canon:{A:{1:[1,2],2:[1,2]}},s:{read:{'A|1|1':true,'A|1|2':true,'A|2|1':true},cycle:{},days:{'2026-01-31':{refs:{a:true,b:true}}},best:1,rounds:0,seconds:0},streak:()=>1,btn:()=>'',date:()=> '2026-01-31',shift:(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10)};
    vm.createContext(context);
-   vm.runInContext(source.slice(source.indexOf('const streakColor ='),source.indexOf('export async function initJourney'))+source.slice(source.indexOf('    function chaptersRead()'),source.indexOf('    function journey()')),context);
+   vm.runInContext(source.slice(source.indexOf('function metricIcon('),source.indexOf('export async function initJourney'))+source.slice(source.indexOf('    function activityCards('),source.indexOf('    function journey()')),context);
    const html=context.activityCards({active:1,unique:3,plans:[{},{}]});
    assert.ok(html.includes('<strong>1</strong><small>Chapters read'));
    assert.ok(html.includes('<strong>2</strong><small>Plans completed'));
@@ -63,9 +65,10 @@ test('activity shows completed plans, lifetime complete chapters and each daily 
    assert.ok(!html.includes('nl-chart-scroll'));
    const badges=Array.from(html.matchAll(/class="nl-metric-icon"[^>]*>(.*?)<\/span>/g),m=>m[1]);
    assert.equal(new Set(badges).size,8);
-   assert.deepEqual(badges,['flame','trophy','clock','calendarCheck','bookmark','route','clipboardCheck','book'].map(icon));
+   assert.deepEqual(badges,['flame','trophy','clock','calendarCheck','bookmark','dictionary','clipboardCheck','book'].map(icon));
    assert.ok(!badges.includes(icon('close')));
-   assert.ok(source.includes("metricIcon('flame', streakColor)"));
+   assert.ok(source.includes("renderStreakCard({count, best:s.best"));
+   assert.ok(html.includes("<strong>0</strong><small>Books completed"));
    assert.ok(html.includes(context.metricIcon('flame','#ffa379')));
    const counts=Array.from(html.matchAll(/class="nl-chart-count">([0-9]+)/g),m=>Number(m[1]));
    assert.deepEqual(counts,[...Array(activityPeriod-1).fill(0),2]);

@@ -1,6 +1,6 @@
 :root{
   /* Nightlamp owns its seven palettes; opt out of browser forced-dark color rewriting. */
-  color-scheme: only dark;
+  color-scheme: only light;
   --bg: #1e1e1e;
   --panel: #252526;
   --panel2:#2d2d2d;
@@ -701,7 +701,7 @@ select.input{
 :root[data-nl-theme="midnight"],
 :root[data-nl-theme="amoled"],
 :root[data-nl-theme="forest"],
-:root[data-nl-theme="dark"] { color-scheme: only dark; }
+:root[data-nl-theme="dark"] { color-scheme: only light; }
 
 :root[data-nl-theme="light"],
 :root[data-nl-theme="sepia"] { color-scheme: only light; }

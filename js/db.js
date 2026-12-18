@@ -12,7 +12,9 @@
  * -----------------------------------------------------------------------------
  */
 
-export const DB_NAME = "nightlamp_bible";
+import { IS_STAGING } from './environment.js';
+
+export const DB_NAME = IS_STAGING ? 'nightlamp_bible_staging' : 'nightlamp_bible';
 export const DB_VERSION = 4;
 
 const STORES = {
