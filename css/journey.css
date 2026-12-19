@@ -1249,9 +1249,15 @@ body.nl-quiet #nl-settings-menu [data-settings-page='goals'],body.nl-quiet #nl-s
 #settingsModal details[open]>summary{margin-bottom:16px}
 #settingsModal .nl-settings .nl-muted{font-size:13px;line-height:1.6}
 #settingsModal #nl-preview{border-radius:12px;margin:12px 0;background:var(--nl-bg);border:1px solid var(--nl-border)}
-#settingsModal #nl-preview .nl-scripture{font-size:20px;line-height:1.5}
+#settingsModal #nl-preview .nl-scripture{font-size:var(--verse-size,28px);line-height:var(--verse-line,1.65)}
 #settingsModal #nl-preview small{font:9px/1.4 system-ui;letter-spacing:.14em;color:var(--nl-muted)}
-#settingsModal .nl-bible-preview{font-size:var(--reader-font-size);margin:2px 0 10px}
+#settingsModal .nl-size-previews{display:grid;gap:10px;margin-top:12px}
+#settingsModal .nl-size-previews #nl-preview{margin:0;max-height:none;overflow:visible;min-width:0}
+#settingsModal .nl-size-preview-card{background:var(--nl-bg);border:1px solid var(--nl-border);border-radius:12px;min-width:0;padding:12px}
+#settingsModal .nl-size-preview-label{font:9px/1.4 system-ui;letter-spacing:.14em;color:var(--nl-muted);margin:4px 0 8px;text-align:center}
+#settingsModal .nl-bible-preview{font-size:var(--reader-font-size);margin:0;padding:4px;overflow-wrap:anywhere}
+#settingsModal .overlay-card:has([data-settings-section="appearance"]:not([hidden])){height:min(760px,calc(100dvh - 32px))!important}
+#settingsModal .overlay-body:has([data-settings-section="appearance"]:not([hidden])){overflow-anchor:none;flex:1}
 @media(max-width:420px){#settingsModal .overlay-head{padding:14px}#settingsModal .overlay-body{padding:16px 12px}#settingsModal .nl-card{padding:15px}#settingsModal .nl-settings-link{padding:12px;gap:10px}#settingsModal .nl-settings-symbol{width:32px;height:32px;flex-basis:32px}}
 @media(prefers-reduced-motion:reduce){#settingsModal input.nl-switch,#settingsModal input.nl-switch::before{transition:none}}
 @media(forced-colors:active){#settingsModal input.nl-switch{forced-color-adjust:none;background:Canvas;border-color:ButtonText}#settingsModal input.nl-switch::before{background:ButtonText}#settingsModal input.nl-switch:checked{background:Highlight}#settingsModal input.nl-switch:checked::before{background:HighlightText}}
@@ -1569,3 +1575,358 @@ body.nl-quiet #nl-settings-menu [data-settings-page='goals'],body.nl-quiet #nl-s
 .ws-dialog .ws-words,.ws-dialog .ws-word,.ws-dialog .ws-word *{
   -webkit-tap-highlight-color:transparent;
 }
+
+/* Atlas geography — use the original Nightlamp theme tokens and study layout. */
+.sl-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.sl-tabs button span{font-size:clamp(8px,2.35vw,11px)}
+.sl-tabs button[data-mode="Dictionary"] span{font-size:clamp(8px,2.2vw,10px)}
+.atlas-wrap{display:grid;gap:12px;min-width:0;color:var(--nl-text);padding-bottom:18px}
+.atlas-wrap h2,.atlas-wrap h3,.atlas-wrap p{margin:0}
+.atlas-wrap h2{font:400 26px Georgia,serif}
+.atlas-wrap h3{font-size:16px}
+.atlas-muted{color:var(--nl-muted);font-size:12px;line-height:1.55}
+.atlas-search{display:flex;align-items:center;gap:8px;border:1px solid var(--nl-border);border-radius:10px;padding:9px 12px;background:var(--nl-panel)}
+.atlas-search svg{width:18px;height:18px;color:var(--nl-muted)}
+.atlas-search input{flex:1;min-width:0;background:transparent!important;border:0!important;color:var(--nl-text);font:inherit;padding:3px!important}
+.atlas-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.atlas-tabs button{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;padding:9px 2px!important;white-space:nowrap}
+.atlas-tabs svg,.atlas-row svg{width:17px;height:17px;flex-shrink:0}
+.atlas-tabs button.active{border-color:var(--nl-gold)!important;color:var(--nl-gold)!important;background:color-mix(in srgb,var(--nl-gold) 12%,var(--nl-panel))!important}
+.atlas-map{position:relative;height:340px;border-radius:12px;overflow:hidden;background:#344d60;border:1px solid var(--nl-border)}
+.atlas-map canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.atlas-map-controls{position:absolute;right:9px;top:9px;display:grid;gap:6px}
+.atlas-map-controls button{width:35px;height:33px;font-size:20px;padding:0!important;box-shadow:0 2px 8px #0003}
+.atlas-map-caption{position:absolute;bottom:8px;left:8px;max-width:75%;font-size:10px;color:#fff;background:#25322be8;padding:6px 8px;border-radius:6px;pointer-events:none}
+.atlas-card{border:1px solid var(--nl-border);border-radius:12px;background:var(--nl-panel);padding:13px;display:grid;gap:9px;min-width:0}
+.atlas-card small{font-size:11px;color:var(--nl-muted)}
+.atlas-title{display:flex;align-items:center;gap:10px}
+.atlas-title svg{width:27px;height:27px;color:var(--nl-gold)}
+.atlas-title div{min-width:0;flex:1}
+.atlas-line{padding:8px 0;border-top:1px solid var(--nl-border);display:flex;gap:12px;justify-content:space-between;font-size:12px}
+.atlas-line span:first-child{color:var(--nl-muted)}
+.atlas-line span:last-child{text-align:right}
+.atlas-row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:11px!important;border:1px solid var(--nl-border);border-radius:9px;background:var(--nl-panel);color:var(--nl-text)}
+.atlas-row>div{flex:1;min-width:0}
+.atlas-row strong{display:block;font-size:13px}
+.atlas-row small{display:block;font-size:11px;color:var(--nl-muted);line-height:1.5}
+.atlas-row.active{border-color:var(--nl-gold)}
+.atlas-row svg{color:var(--nl-gold)}
+.atlas-results{display:grid;gap:6px}
+.atlas-actions{display:flex;gap:7px;flex-wrap:wrap}
+.atlas-actions button{flex:1}
+.atlas-credits{font-size:11px;line-height:1.5;color:var(--nl-muted)}
+.atlas-credits a,.atlas-card a{color:var(--nl-gold)}
+
+/* Scripture Geography: passage-first story map using the existing theme. */
+.sl-tabs button[data-mode="Geography"] span{font-size:clamp(8px,2.2vw,11px);letter-spacing:-.45px}
+.geo-wrap,.geo-area{display:grid;gap:12px;min-width:0;padding-bottom:6px;color:var(--nl-text)}
+.geo-wrap h2,.geo-wrap h3,.geo-wrap p{margin:0}
+.geo-title{display:flex;align-items:center;gap:10px}
+.geo-title h2{font:400 25px Georgia,serif}
+.geo-title-icon{color:var(--nl-gold);display:grid;place-items:center;width:42px;height:42px;background:var(--nl-panel);border:1px solid var(--nl-border);border-radius:10px}
+.geo-title-icon svg{width:23px;height:23px}
+.geo-demo select,.geo-location select{color:var(--nl-text);background:var(--nl-panel);border:1px solid var(--nl-border);border-radius:9px;width:100%;padding:9px;font:inherit;font-size:13px}
+.geo-story{display:grid;gap:7px;background:var(--nl-panel);border:1px solid var(--nl-border);border-radius:14px;padding:14px}
+.geo-story h2{font:400 24px/1.15 Georgia,serif}
+.geo-intro{font-size:14px;line-height:1.55;color:var(--nl-text)}
+.geo-toolbar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:5px}
+.geo-toolbar button{display:flex;justify-content:center;align-items:center;gap:5px;min-width:0;font-size:12px;padding:9px 3px!important}
+.geo-toolbar button.active{color:var(--nl-gold)!important;border-color:var(--nl-gold)!important;background:color-mix(in srgb,var(--nl-gold) 12%,var(--nl-panel))}
+.geo-mapcard{overflow:hidden;border:1px solid var(--nl-border);background:var(--nl-panel);border-radius:14px}
+.geo-maphead{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:7px}
+.geo-map{position:relative;height:clamp(300px,43vh,410px);background:#345368;overflow:hidden}
+.geo-map canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.geo-mapcontrols{position:absolute;top:12px;right:9px;display:grid;gap:6px}
+.geo-mapcontrols button{width:36px;height:36px;padding:0!important;font-size:20px}
+.geo-legend{display:flex;gap:10px;padding:9px 12px;font-size:11px;flex-wrap:wrap;color:var(--nl-gold)}
+.geo-mapfoot{padding:0 12px 10px;font-size:11px;color:var(--nl-muted)}
+.geo-route-toggle{margin:0 12px 12px;font-size:12px!important}
+.geo-event,.geo-timeline{display:grid;gap:12px;padding:14px;background:var(--nl-panel);border:1px solid var(--nl-border);border-radius:14px;min-width:0}
+.geo-eventhead{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.geo-eventhead h2{font-size:19px;line-height:1.3;margin-top:5px}
+.geo-event-nav{display:flex;gap:5px}
+.geo-event-nav button{width:32px;height:32px;padding:0!important;font-size:20px}
+.geo-current{width:fit-content;font-size:11px;background:color-mix(in srgb,var(--nl-gold) 12%,var(--nl-panel));color:var(--nl-gold);border:1px solid var(--nl-border);padding:5px 8px;border-radius:6px}
+.geo-location{display:grid;gap:7px;padding:12px;border:1px solid var(--nl-border);border-radius:10px;background:var(--nl-bg)}
+.geo-location strong{font-size:17px}
+.geo-location p{font-size:12px}
+.geo-scripture summary{font-size:13px;color:var(--nl-gold);cursor:pointer}
+.geo-scripture p{font-family:Georgia,serif;font-size:16px;line-height:1.5;margin-top:8px}
+.geo-event .atlas-actions{align-items:center}.geo-event .atlas-actions a{font-size:12px;color:var(--nl-gold);padding:9px}
+.geo-timeline h3{font-size:17px}
+.geo-timeline-row{display:flex;align-items:center;gap:11px;text-align:left;border:1px solid var(--nl-border);background:var(--nl-bg);color:var(--nl-text);border-radius:10px;padding:10px;min-width:0}
+.geo-timeline-row.active{border-color:var(--nl-gold);background:color-mix(in srgb,var(--nl-gold) 11%,var(--nl-panel))}
+.geo-step{display:grid;place-items:center;flex:0 0 28px;height:28px;border:1px solid var(--nl-border);color:var(--nl-gold);border-radius:50%;font-weight:bold}
+.geo-timeline-row strong,.geo-timeline-row small{display:block}
+.geo-timeline-row strong{font-size:14px}.geo-timeline-row small{font-size:12px;color:var(--nl-muted);margin-top:4px}
+@media(min-width:850px){.geo-area{grid-template-columns:1.25fr 1fr;align-items:start}.geo-mapcard{grid-row:span 2}.geo-area>.atlas-credits{grid-column:1/-1}}
+.geo-wrap button svg{width:17px;height:17px;max-width:17px;max-height:17px;flex-shrink:0;vertical-align:middle}
+.geo-wrap .nl-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.geo-wrap .geo-route-toggle{display:inline-flex;width:auto}
+.geo-wrap .geo-timeline-row{display:flex}
+.geo-wrap .geo-mapcontrols button,.geo-wrap .geo-event-nav button{justify-content:center}
+@media(max-width:500px){.geo-title h2{font-size:22px}.geo-story h2{font-size:22px}.geo-toolbar button{font-size:11px}.geo-toolbar button svg{width:14px;height:14px}.geo-map{height:290px}.geo-eventhead .nl-button{min-width:30px}}
+
+.geo-layer{max-width:155px;color:var(--nl-text);background:var(--nl-bg);border:1px solid var(--nl-border);border-radius:8px;padding:7px;font:inherit;font-size:13px}.geo-wrap .geo-mapcontrols button{width:38px;height:38px;background:var(--nl-panel);box-shadow:0 2px 8px #0005}.geo-route-toggle{min-height:36px}.geo-mapfoot{line-height:1.4}
+@media(max-width:500px){.sl-tabs button span,.sl-tabs button[data-mode="Dictionary"] span,.sl-tabs button[data-mode="Geography"] span{font-size:10px;letter-spacing:-.2px}.sl-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-tabs button{min-height:40px}.geo-map{height:320px}}
+
+/* Keep the original 32px Scripture action geometry; eight actions fit mobile. */
+@media(max-width:400px){:root[data-nl-theme] #nl-page .nl-scroll .nl-actions{flex-wrap:wrap;gap:4px}}
+@media(max-width:360px){:root[data-nl-theme] #nl-page .nl-scroll .nl-actions{gap:3px}}
+
+/* 2.8.2 — compact Study, Geography and Atlas; shared theme geometry. */
+:root[data-nl-theme] :is(.sl-inline,.sl-dialog) .sl-header{
+ min-height:0;margin:0;gap:6px;padding:0;align-items:center;background:transparent;
+}
+:root[data-nl-theme] .sl-inline .sl-header>strong{
+ font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--nl-muted);margin:0;
+}
+:root[data-nl-theme] .sl-inline{padding:10px 12px;gap:7px}
+.sl-dialog[open]{gap:8px;padding:12px}
+.sl-controls{gap:6px}
+.sl-content{display:block;min-width:0;overflow-x:hidden;overflow-y:auto;padding:0 1px 10px;scrollbar-width:thin}
+.sl-content>.sl-article{margin-bottom:8px}
+.sl-content>p{margin:5px 0 8px}
+:root[data-nl-theme] .sl-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;align-items:stretch}
+:root[data-nl-theme] .sl-tabs button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ width:100%;min-width:0;min-height:40px;height:40px;max-height:40px;margin:0;padding:3px 1px;
+ border-radius:7px;box-sizing:border-box;font-size:10px;line-height:1.15;overflow:hidden;
+}
+:root[data-nl-theme] .sl-tabs button span{font-size:10px;letter-spacing:-.25px;white-space:nowrap;line-height:1.1}
+:root[data-nl-theme] .sl-tabs button svg{display:block;width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;flex:none}
+@media(max-width:359px){
+ :root[data-nl-theme] .sl-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root[data-nl-theme] .sl-tabs button{flex-direction:row;height:32px;min-height:32px;max-height:32px;gap:4px}
+ :root[data-nl-theme] .sl-tabs button span{font-size:11px}
+}
+:root[data-nl-theme] .sl-reference-picker{gap:5px}
+:root[data-nl-theme] .sl-reference-picker select,:root[data-nl-theme] .sl-reference-picker button{
+ height:36px;min-height:36px;padding:5px 7px;font-size:13px;margin:0
+}
+.sl-reference-picker .sl-number-select{flex:0 1 49px;width:49px;min-width:42px}
+.geo-wrap,.geo-area,.atlas-wrap{gap:8px;padding-bottom:5px;min-width:0;max-width:100%;align-content:start}
+.geo-story{padding:10px 11px;gap:5px;border-radius:10px}
+.geo-story h2,.atlas-wrap h2{font:650 17px/1.3 system-ui,sans-serif}
+.geo-intro{font-size:13px;line-height:1.45}
+.geo-toolbar{grid-template-columns:1fr 1fr 1.35fr;gap:4px}
+:root[data-nl-theme] :is(.geo-wrap,.atlas-wrap) button.nl-button{
+ display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;
+ width:auto;min-width:0;min-height:32px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;line-height:1.2;
+ white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;
+}
+:root[data-nl-theme] :is(.geo-wrap,.atlas-wrap) button svg{
+ display:block;width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;flex:none;
+}
+:root[data-nl-theme] .geo-toolbar button.nl-button{min-height:34px;padding:4px 2px;font-size:11px;gap:3px}
+:root[data-nl-theme] .geo-toolbar button svg{width:14px;height:14px;min-width:14px;max-width:14px;min-height:14px;max-height:14px}
+:root[data-nl-theme] :is(.geo-mapcontrols,.atlas-map-controls,.geo-event-nav) button.nl-button{
+ width:32px;height:32px;min-width:32px;max-width:32px;min-height:32px;max-height:32px;padding:0;flex:none;
+}
+.geo-maphead{padding:7px 10px;font-size:13px}
+.geo-layer{padding:5px 6px;font-size:12px;max-width:133px}
+.geo-map,.atlas-map{height:clamp(240px,40dvh,340px);min-height:240px;width:100%;box-sizing:border-box}
+.geo-map canvas,.atlas-map canvas{width:100%;height:100%;max-width:100%;object-fit:contain}
+.geo-mapcontrols,.atlas-map-controls{top:8px;right:8px;gap:4px}
+.geo-legend{font-size:10px;padding:6px 9px;gap:6px}
+.geo-mapfoot{font-size:10px;padding:0 9px 7px}
+:root[data-nl-theme] .geo-wrap button.geo-route-toggle{margin:0 9px 8px}
+.geo-event,.geo-timeline,.atlas-card{padding:10px;gap:8px;border-radius:10px;min-width:0}
+.geo-eventhead h2{font-size:16px}
+.geo-eventhead>div:first-child{min-width:0;overflow-wrap:anywhere}
+.geo-eventhead .nl-eyebrow{font-size:11px;letter-spacing:.5px}
+.geo-location{padding:9px;gap:4px}
+.geo-location strong{font-size:15px}
+.geo-location select{padding:5px;font-size:12px}
+.geo-timeline-row{padding:7px 8px;gap:7px}
+.geo-step{flex-basis:25px;height:25px;font-size:12px}
+.geo-timeline-row strong{font-size:13px}
+.geo-timeline-row small{font-size:11px;overflow-wrap:anywhere}
+.geo-current{font-size:10px;padding:4px 6px}
+.atlas-actions{justify-content:flex-start;align-items:center;gap:5px}
+:root[data-nl-theme] :is(.atlas-wrap,.geo-wrap) .atlas-actions button{flex:0 1 auto;width:auto;max-width:100%;align-self:start}
+:root[data-nl-theme] .atlas-wrap button.atlas-back{justify-self:start;align-self:start}
+.atlas-title{gap:7px}
+.atlas-title svg{width:18px;height:18px;flex:none}
+.atlas-search{padding:5px 8px}
+.atlas-tabs{gap:3px}
+:root[data-nl-theme] .atlas-tabs button.nl-button{padding:4px 1px;gap:3px;font-size:11px;min-height:34px}
+:root[data-nl-theme] .atlas-tabs button svg{width:14px;height:14px;min-width:14px;max-width:14px}
+.atlas-row{padding:8px!important}
+.atlas-line{gap:6px;overflow-wrap:anywhere}
+.geo-references{min-width:0;border-top:1px solid var(--nl-border);padding-top:7px;font-size:12px}
+.geo-references summary{cursor:pointer;font-weight:650;color:var(--nl-gold);padding:4px 0}
+.geo-ref-list{display:flex;flex-wrap:wrap;gap:4px;padding:5px 0}
+:root[data-nl-theme] .geo-ref-list button.nl-button{min-height:30px;font-size:11px;padding:4px 6px}
+.geo-references>button{margin-top:5px!important}
+.geo-demo select{padding:6px;font-size:12px}
+@media(min-width:850px){.geo-area{grid-template-columns:1.25fr 1fr}.geo-mapcard{grid-row:span 2}}
+
+/* 2.8.3 shared map sizing and uncluttered territory details. */
+.geo-layer{max-width:165px;min-width:0}
+.geo-maphead>strong{white-space:nowrap}
+.geo-territories{margin:0 9px 8px}
+.geo-territories[hidden]{display:none!important}
+.atlas-wrap .atlas-map-caption{position:static;max-width:100%;padding:0 3px;background:transparent;color:var(--nl-muted);font-size:10px;line-height:1.4}
+@media(max-width:359px){.geo-layer{max-width:145px;font-size:11px}}
+
+/* Staging 2.8.4 — one compact dictionary, existing theme tokens. */
+.nl-dictionary-entry{min-width:0;padding:10px 0;border-bottom:1px solid var(--nl-border)}
+.nl-dictionary-entry:last-child{border-bottom:0}
+.nl-dictionary-entry h4{margin:0 0 5px;font-size:14px;color:var(--nl-gold);overflow-wrap:anywhere;text-transform:none}
+.nl-dictionary-sense{padding:5px 0;min-width:0}
+.nl-dictionary-sense small,.nl-dictionary-synonyms{display:block;color:var(--nl-muted);font-size:12px}
+.nl-quick-meaning .nl-dictionary-entry p,.nl-dictionary-section p{max-height:none;overflow:visible;line-height:1.5;margin:4px 0 8px;overflow-wrap:anywhere}
+.nl-dictionary-section{margin:7px 0;border:1px solid var(--nl-border);border-radius:10px;padding:8px 10px}
+.nl-dictionary-section summary{font-weight:650;font-size:13px;cursor:pointer;color:var(--nl-text)}
+.nl-dictionary-section[open] summary{margin-bottom:8px}
+.nl-dictionary-definitions>.nl-dictionary-sense+.nl-dictionary-sense,.nl-dictionary-definitions>p+p{border-top:1px solid var(--nl-border);padding-top:8px}
+.nl-reader-share{max-width:min(400px,calc(100% - 28px))}
+.nl-share-preview{white-space:pre-line;line-height:1.45;max-height:35vh;overflow:auto}
+.nl-share-actions{display:flex;gap:8px}
+.nl-share-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.nl-share-actions button[hidden]{display:none}
+#panelReader .chapnav .nav-right{width:100%;justify-content:space-evenly;gap:4px}
+
+/* Theme-aware update status, actual download and install file counts. */
+.nl-update-banner-icon{padding:0;overflow:hidden}
+.nl-update-banner-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.nl-install-progress{padding:12px 0 5px;display:grid;gap:6px;min-width:0}
+.nl-install-progress[hidden],.nl-update-banner button[hidden]{display:none!important}
+.nl-install-stage{font-size:14px;font-weight:750;color:var(--nl-text);margin-bottom:3px}
+.nl-install-line{display:flex;justify-content:space-between;gap:8px;color:var(--nl-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.nl-install-track{height:7px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--nl-text) 12%,var(--nl-panel))}
+.nl-install-track i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--nl-gold) 75%,var(--nl-text)),var(--nl-gold));box-shadow:0 0 9px color-mix(in srgb,var(--nl-gold) 60%,transparent);transition:width .22s ease}
+.nl-install-count{color:var(--nl-muted);font-size:11px;text-align:right;min-height:1em}
+.nl-install-progress[data-stage="verifying"] .nl-install-track[data-track="download"] i{opacity:.8}
+.nl-update-banner[data-progress="preparing"] .nl-update-banner-icon,.nl-update-banner[data-progress="verifying"] .nl-update-banner-icon{animation:nl-update-pulse 1.8s ease-in-out infinite}
+@keyframes nl-update-pulse{50%{box-shadow:0 0 16px var(--nl-gold);opacity:.75}}
+@media(prefers-reduced-motion:reduce){.nl-install-track i{transition:none}.nl-update-banner .nl-update-banner-icon{animation:none!important}}
+
+/* 2.8.5 — targeted reading-space and navigation refinements. */
+body.nl-bible .titlebar,body.nl-scroll-page .titlebar{display:none!important}
+body.nl-bible:not(.nl-quiet) .workbench{height:calc(100dvh - 66px)}
+body.nl-scroll-page #nl-page{top:0}
+body.nl-bible .tabbar{padding-left:0;align-items:stretch}
+body.nl-bible .tabbar .tabbtn{flex:1 1 0;min-width:0;height:100%;padding-inline:6px}
+.nl-collection-tabs{display:flex;flex:none;gap:5px;background:var(--nl-bg);border-bottom:1px solid var(--nl-border);padding:6px 8px;justify-content:center}
+.nl-collection-tabs button{flex:1;max-width:180px;min-width:0;min-height:34px;border:1px solid transparent;background:transparent;color:var(--nl-muted);border-radius:8px;font:600 12px system-ui;cursor:pointer}
+.nl-collection-tabs button.active{color:var(--nl-gold);border-color:var(--nl-border);background:var(--nl-panel)}
+.nl-collection-tabs button:focus-visible{outline:2px solid var(--nl-gold);outline-offset:1px}
+body.nl-quiet .nl-collection-tabs{display:none!important}
+:root[data-nl-theme] body:not(.nl-quiet) #panelReader .chapnav .nav-right{width:100%;justify-content:center;gap:clamp(2px,1.05vw,5px)}
+#panelReader .chapnav .toolgroup{display:flex;flex:none}
+@media(max-width:310px){:root[data-nl-theme] body:not(.nl-quiet) #panelReader .chapnav .nav-right{gap:2px}}
+.nl-home-library h2{font-size:16px;margin:0 0 10px}
+.nl-home-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nl-home-shortcut{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;min-height:40px;min-width:0;border:1px solid var(--nl-border);border-radius:9px;padding:8px 10px;background:var(--nl-bg);color:var(--nl-text);font:600 13px system-ui;cursor:pointer}
+.nl-home-shortcut svg{flex:none;width:18px;height:18px;color:var(--nl-gold)}
+@media(min-width:650px){.nl-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#nl-page .nl-scroll:not(.nl-plan-reading) .nl-scroll-top{max-height:150px;opacity:1;visibility:visible;transition:opacity .22s ease,max-height .22s ease,margin .22s ease;overflow:visible}
+#nl-page .nl-scroll:not(.nl-plan-reading).controls-idle .nl-scroll-top{max-height:0;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;margin-bottom:-5px}
+#nl-page .nl-scroll:not(.nl-plan-reading).controls-idle .nl-scroll-top:focus-within{max-height:150px;opacity:1;visibility:visible;overflow:visible;pointer-events:auto;margin-bottom:0}
+@media(prefers-reduced-motion:reduce){#nl-page .nl-scroll:not(.nl-plan-reading) .nl-scroll-top{transition:none}}
+#settingsModal .nl-settings-link{min-height:58px;padding:10px 12px}
+#settingsModal .nl-settings-symbol{width:34px;height:34px;flex-basis:34px;border-radius:10px}
+#settingsModal .nl-settings-symbol svg{width:18px;height:18px}
+#settingsModal .nl-settings-group{margin-bottom:15px}
+#settingsModal .nl-release-history-entry{border-top:1px solid var(--nl-border);padding:10px 0}
+#settingsModal .nl-release-history-entry:last-child{padding-bottom:0}
+#settingsModal .nl-release-history-entry summary{overflow-wrap:anywhere}
+#settingsModal .nl-release-history-text{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 system-ui;color:var(--nl-muted)}
+
+/* The selected My Bible subtab already identifies the contents. */
+#panelBookmarks .chapnav{display:none!important}
+#panelNotes .chapnav .nav-left,#panelHighlights .chapnav .nav-left{display:none!important}
+#panelNotes .chapnav .nav-right,#panelHighlights .chapnav .nav-right{width:100%;justify-content:flex-start;flex-wrap:wrap}
+
+/* 2.8.6 — compact, native translation switch alongside all three Bible tabs. */
+body.nl-bible .tabbar{height:40px;flex-shrink:0;align-items:center;overflow:visible;padding:0;gap:0}
+.nl-bible-tabs{display:flex;align-items:stretch;flex:1 1 0;min-width:0;height:100%}
+body.nl-bible .nl-bible-tabs .tabbtn{flex:1 1 0;min-width:0;white-space:nowrap;padding-inline:4px;font-size:clamp(11px,3vw,13px)}
+.nl-translation-quick{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:62px;max-width:108px;height:32px;box-sizing:border-box;padding:0 7px;margin:0 5px;border:1px solid var(--nl-border);border-radius:7px;background:var(--nl-bg);color:var(--nl-gold);font:650 12px system-ui;white-space:nowrap}
+.nl-translation-quick svg{flex:none;color:var(--nl-muted)}
+.nl-translation-quick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.nl-translation-quick:focus-within{outline:2px solid var(--nl-gold);outline-offset:1px}
+.nl-translation-quick[aria-busy="true"]{opacity:.7}
+.nl-translation-quick[aria-busy="true"] svg{visibility:hidden}
+.nl-translation-quick[aria-busy="true"]::after{content:"";position:absolute;right:7px;width:10px;height:10px;border:1.5px solid var(--nl-border);border-top-color:var(--nl-gold);border-radius:50%;animation:nl-translation-spin .8s linear infinite}
+@keyframes nl-translation-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nl-translation-quick[aria-busy="true"]::after{animation:none}}
+@media(max-width:359px){.nl-translation-quick{min-width:55px;max-width:91px;padding-inline:5px;margin-inline:3px;gap:2px;font-size:11px}.nl-translation-quick svg{width:11px}.nl-bible-tabs .tabbtn{padding-inline:2px}}
+
+/* 2.8.7 — one compact theme-aware choice surface. Native select values stay intact. */
+.nl-select-picker{position:fixed;inset:0;margin:auto;width:min(410px,calc(100vw - 24px));max-width:100%;max-height:min(76dvh,650px);padding:0;border:1px solid var(--nl-border);border-radius:16px;overflow:hidden;background:var(--nl-panel);color:var(--nl-text)}
+.nl-select-picker[open]{display:flex;flex-direction:column}
+.nl-select-picker::backdrop{background:#0007;backdrop-filter:blur(2px)}
+.nl-picker-head{display:flex;align-items:center;justify-content:space-between;flex:none;gap:12px;padding:11px 14px;border-bottom:1px solid var(--nl-border)}
+.nl-picker-head h2{font:650 16px/1.25 system-ui;margin:0;color:var(--nl-text)}
+.nl-picker-head .nl-ui-icon{--nl-control-size:30px}
+.nl-picker-body{padding:12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
+.nl-picker-section+.nl-picker-section{margin-top:14px}
+.nl-picker-section h3{margin:0 0 7px;color:var(--nl-muted);font:650 11px/1.4 system-ui;letter-spacing:.4px;text-transform:uppercase}
+.nl-picker-list{display:grid;gap:5px}
+.nl-picker-option{display:flex;align-items:center;justify-content:space-between;gap:5px;box-sizing:border-box;min-width:0;min-height:41px;padding:9px 11px;border:1px solid var(--nl-border);border-radius:8px;background:var(--nl-bg);color:var(--nl-text);font:550 13px/1.3 system-ui;text-align:left;cursor:pointer}
+.nl-picker-option-copy{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.nl-picker-option[aria-pressed="true"]{border-color:var(--nl-gold);background:color-mix(in srgb,var(--nl-gold) 11%,var(--nl-panel));color:var(--nl-gold)}
+.nl-picker-option:disabled{opacity:.4;cursor:default}
+.nl-picker-option:focus-visible{outline:2px solid var(--nl-gold);outline-offset:1px}
+.nl-picker-check{flex:none;display:flex;align-items:center;color:var(--nl-gold)}
+.nl-picker-translations{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nl-picker-translations .nl-picker-option{padding:7px 9px;min-height:42px;font-weight:700}
+.nl-picker-languages{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nl-picker-language{font:400 11px/1.25 system-ui;color:var(--nl-muted)}
+.nl-picker-numeric{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nl-picker-numeric .nl-picker-option{justify-content:center;padding:8px 3px;min-height:40px}
+.nl-picker-numeric .nl-picker-check svg{width:12px;height:12px}
+@media(max-width:340px){.nl-picker-body{padding:9px}.nl-picker-translations .nl-picker-option{padding:6px 7px}.nl-picker-numeric{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.nl-select-picker[open]{animation:nl-dialog-in .14s ease-out}}
+
+.nl-picker-search{flex:none;box-sizing:border-box;margin:10px 12px 0;padding:9px 10px;min-width:0;border:1px solid var(--nl-border);border-radius:8px;background:var(--nl-bg);color:var(--nl-text);font:14px system-ui}
+.nl-picker-search:focus{outline:1px solid var(--nl-gold)}
+
+/* 2.8.8: real button hit targets, no native touch interception. */
+.nl-select-wrap{position:relative;display:inline-grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;vertical-align:middle}
+.nl-select-wrap>select.nl-picker-native{grid-area:1/1;pointer-events:none;margin:0;max-width:100%;min-width:0}
+.nl-select-wrap:has(>select[hidden]){display:none!important}
+.nl-select-trigger{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;background:transparent!important;box-shadow:none!important;touch-action:manipulation;cursor:pointer;z-index:1}
+.nl-select-trigger:focus-visible{outline:2px solid var(--nl-gold)!important;outline-offset:1px}
+.nl-select-trigger:disabled{cursor:default;opacity:0}
+.nl-translation-quick select.nl-picker-native{pointer-events:none}
+.nl-select-wrap:has(>#topBookSelect){flex:1;min-width:0}
+.nl-select-wrap:has(>#topBookSelect)>select{width:100%}
+.nl-select-wrap:has(>#topChapterSelect){width:76px;flex:none}
+.nl-select-wrap:has(>.sl-book-select){flex:1 1 0;min-width:0}
+.nl-select-wrap:has(>.sl-number-select){flex:0 1 49px;width:49px;min-width:42px}
+.nl-select-wrap:has(>.sl-book-select)>select,.nl-select-wrap:has(>.sl-number-select)>select{width:100%}
+.nl-select-wrap:has(>.input),.geo-demo .nl-select-wrap,.geo-location .nl-select-wrap,.nl-ach-filterbox .nl-select-wrap,.nl-ol-ref .nl-select-wrap{width:100%}
+.nl-select-wrap:has(>#topChapterSelect){width:76px}
+.nl-select-wrap:has(>#hlFilterSelect){max-width:220px}
+#settingsModal .nl-settings .nl-select-wrap{max-width:65%}
+#settingsModal .nl-settings .nl-select-wrap>select{max-width:100%}
+.nl-scroll-top .nl-select-wrap{max-width:195px}
+.nl-ol-ref .nl-select-wrap>select,.nl-ach-filterbox .nl-select-wrap>select{width:100%}
+@media(max-width:340px){.nl-ol-studio .nl-ol-ref .nl-select-wrap{grid-column:1/-1}}
+
+/* 2.8.8 — approved two-wave icon updater. */
+.nl-update-banner{position:fixed;inset:auto;top:50%;left:50%;margin:0;transform:translate(-50%,-50%);width:min(400px,calc(100% - 32px));padding:20px;border:1px solid var(--nl-border);border-radius:20px;z-index:1600}
+.nl-update-banner::backdrop{background:#0d091cc7;backdrop-filter:blur(4px)}
+.nl-update-banner-head strong{font-size:18px}
+.nl-update-banner-head small{font-size:12px}
+.nl-update-banner p{font-size:14px}
+.nl-update-banner-actions{display:flex;gap:9px;margin-top:20px}
+.nl-update-banner-actions .nl-button{flex:1;min-height:42px;font-size:14px}
+.nl-update-water-dialog{border:0;padding:14px;background:transparent;color:var(--nl-text);overflow:visible;box-shadow:none;width:min(340px,calc(100vw - 32px));max-width:100%;margin:auto;text-align:center}
+.nl-update-water-dialog::backdrop{background:color-mix(in srgb,var(--nl-bg) 55%,#0009);backdrop-filter:blur(4px)}
+.nl-update-water-body{display:flex;flex-direction:column;align-items:center;color:var(--nl-text);gap:0}
+.nl-update-water-icon{position:relative;width:min(220px,65vw);aspect-ratio:1;overflow:hidden;border-radius:27%;box-shadow:0 8px 60px #1e103c90,0 0 0 1px #c4b8e155}
+.nl-update-water-icon>svg{width:100%;height:100%;display:block}
+.nl-water-percent{font-size:32px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:20px 0 0}
+.nl-water-stage{font-size:15px;margin:5px 0 12px;max-width:100%;overflow-wrap:anywhere}
+.nl-water-check{position:absolute;bottom:8px;right:8px;display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#f4efff;color:#20183d;opacity:0;transform:scale(.5);transition:opacity .25s,transform .25s}
+.nl-water-check svg{width:22px;height:22px}
+.nl-update-water-dialog.complete .nl-water-check{opacity:1;transform:scale(1)}
+.nl-update-water-dialog.fading{opacity:0;transition:opacity .26s}
+.nl-update-water-dialog.fading::backdrop{opacity:0;transition:opacity .26s}
+.nl-update-water-dialog [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.nl-water-check,.nl-update-water-dialog.fading,.nl-update-water-dialog.fading::backdrop{transition:none}}

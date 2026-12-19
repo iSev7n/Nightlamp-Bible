@@ -1,3 +1,4 @@
+import {iconButton,icon} from './design-system.js';
 import { audio } from './audio.js';
 import { TRANSLATIONS } from './translations.js';
 export function stampStudy(previous={}, next, now=Date.now()) {
@@ -32,7 +33,27 @@ export function timestampLabel(row,prefix,translation){
 export function shuffled(refs,read={},random=Math.random){const q=[...refs];for(let i=q.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}return q.filter(r=>!read[r]).concat(q.filter(r=>read[r]));}
 export function countRead(queue,read){return new Set(queue.filter(r=>read[r])).size;}
 export function shareText(v,t){return `${v.text}\n— ${v.book} ${v.chapter}:${v.verse} (${t})`;}
-export async function shareVerse(v,t,notice){const text=shareText(v,t);try{if(navigator.share){await navigator.share({text});return;}await navigator.clipboard.writeText(text);notice('Sharing unavailable; verse copied');}catch(e){if(e.name!=='AbortError')notice('Sharing unavailable on this device');}}
+// Android/Chrome/Samsung already show clipboard feedback; never duplicate it.
+export function nativeClipboardFeedback(nav=globalThis.navigator){
+ return nav?.userAgentData?.platform?.toLowerCase()==='android'||/Android/i.test(nav?.userAgent||'');
+}
+export async function copyScriptureText(text,notice,message='Copied verse.',onSuccess,nav=globalThis.navigator){
+ await nav.clipboard.writeText(text);
+ onSuccess?.();
+ if(!nativeClipboardFeedback(nav)) notice(message);
+}
+export async function shareVerse(v,t,notice){const text=shareText(v,t);try{if(navigator.share){await navigator.share({text});return;}await copyScriptureText(text,notice,'Sharing unavailable; verse copied');}catch(e){if(e.name!=='AbortError')notice('Sharing unavailable on this device');}}
+// Keep the Copy action explicitly accessible even on platforms whose share sheet omits it.
+export function shareReaderVerse(v,t,notice){
+ const d=document.createElement('dialog');d.className='nl-dialog nl-reader-share';d.setAttribute('aria-label','Share Scripture');
+ d.innerHTML='<div class="nl-dialog-head"><strong>Share Scripture</strong>'+iconButton('close','Close')+'</div><p class="nl-share-preview"></p><div class="nl-share-actions"><button type="button" class="nl-button" data-share-copy>'+icon('copy')+' Copy verse</button><button type="button" class="nl-button primary" data-share-native>'+icon('share')+' Share</button></div>';
+ const text=shareText(v,t);d.querySelector('.nl-share-preview').textContent=text;
+ d.querySelector('.nl-dialog-head button').onclick=()=>d.close();
+ d.querySelector('[data-share-copy]').onclick=async()=>{try{await copyScriptureText(text,notice,'Copied verse.',()=>d.close());}catch{notice('Clipboard permission blocked.');}};
+ const share=d.querySelector('[data-share-native]');if(!navigator.share)share.hidden=true;
+ share.onclick=async()=>{try{await navigator.share({text});d.close();}catch(e){if(e.name!=='AbortError')notice('Sharing unavailable. You can still copy the verse.');}};
+ d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+}
 export function speakVerse(v,t,notice,following=[]){const s=audio.session;if(s&&s.translation===t&&s.rows[s.index].book===v.book&&s.rows[s.index].chapter===v.chapter&&s.rows[s.index].verse===v.verse){audio.toggle();return;}audio.start([v,...following],t);}
 
 export const extraIcons={share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4m-6.6 7 6.6 4"/>',listen:'<path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>'};

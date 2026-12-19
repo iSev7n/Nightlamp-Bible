@@ -15,7 +15,7 @@ Improves TWA handshake diagnostics, accepts the transferred MessagePort without 
 
 Read a chapter, take in one verse at a time, or follow a guided plan. Nightlamp remembers your place and keeps your notes on your device. Once the app finishes its first download, you can keep reading offline. No account required.
 
-**Current production release: 2.8.0 (Living Flame).** Android companion: 0.4.0. [Release and upgrade guide](docs/PRODUCTION-RELEASE.md).
+**Current production release: 2.9.0 (Explore the Word).** [Release and upgrade guide](docs/PRODUCTION-2.9.0.md).
 
 **[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/)** · [Install or run locally](#getting-started) · [Release notes](CHANGELOG.md)
 
@@ -73,7 +73,7 @@ These earlier screens show Home, the Verse of the Day, Scroll and Journey. Some 
 
 ## Getting started
 
-[Open Nightlamp](https://isev7n.github.io/Nightlamp-Bible/) while connected and let the first download finish. To keep it on your device, choose **Install app** in a supported browser or **Share → Add to Home Screen** in Safari on iPhone or iPad.
+[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/) while connected and let the first download finish. To keep it on your device, choose **Install app** in a supported browser or **Share → Add to Home Screen** in Safari on iPhone or iPad.
 
 **Keep a backup.** Nightlamp saves your reading history and study data in this browser on this device. Before clearing site data or switching devices, go to **Settings → Your Data → Export backup** and keep the downloaded JSON file. Restoring a backup replaces your Journey progress.
 
@@ -110,7 +110,7 @@ The public Production site and the Staging site are separate GitHub Pages projec
 - STEP original-language and Tyndale study downloads use staging-specific Cache Storage names.
 - The service worker already namespaces its release cache by registration scope.
 
-When running a local copy from the web-server root, add `?nl-env=staging` to the URL to activate the staging namespaces. Do not remove the environment detector or rename the Production database when promoting a tested release.
+The production and staging distributions are pinned to their own release channel, even on local preview paths. Do not rename the production database or copy production files into staging.
 
 
 

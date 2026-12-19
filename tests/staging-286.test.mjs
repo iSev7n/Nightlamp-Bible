@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {TRANSLATIONS} from '../js/translations.js';
+const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+test('Scripture toolbar has one independent native translation control and header-free Bible tabs',()=>{
+ const html=read('index.html'),css=read('css/journey.css');
+ assert.match(html,/id="tabReader"[^>]*>Scripture<\/button>/);
+ assert.match(html,/id="tabStudy"[\s\S]*?<\/div>\s*<div class="nl-translation-quick"/);
+ assert.equal((html.match(/id="quickTranslationSelect"/g)||[]).length,1);
+ assert.match(html,/id="quickTranslationSelect" aria-label="Bible translation"/);
+ assert.match(css,/body\.nl-bible \.titlebar,body\.nl-scroll-page \.titlebar\{display:none!important\}/);
+ assert.match(css,/body\.nl-bible:not\(\.nl-quiet\) \.workbench\{height:calc\(100dvh - 66px\)\}/);
+});
+test('real translation switch handlers synchronously lock both selectors and restore committed version on failure',async()=>{
+ const source=read('js/app.js');
+ const fragment=source.slice(source.indexOf('const translationSelectors'),source.indexOf('const speechTranslations'));
+ const nodes={translationSelect:{value:'KJV',options:[]},quickTranslationSelect:{value:'KJV',options:[]},quickTranslationLabel:{textContent:'KJV'},quickTranslationBox:{setAttribute(){}}};
+ const calls=[];const state={translation:'KJV'};
+ let resolve, reject;
+ const ctx=vm.createContext({TRANSLATIONS,state,$:id=>nodes[id],console:{error(){}},dialog:{show:()=>calls.push('error')},countStore:async()=>0,translationMeta:id=>TRANSLATIONS.find(t=>t.id===id),setTranslation:next=>new Promise((yes,no)=>{resolve=()=>{state.translation=next;yes()};reject=no;calls.push(next)})});
+ vm.runInContext(fragment,ctx);
+ const run=next=>vm.runInContext('requestTranslation('+JSON.stringify(next)+')',ctx);
+ const pending=run('NIV');
+ assert.equal(nodes.translationSelect.disabled,true);assert.equal(nodes.quickTranslationSelect.disabled,true);
+ await run('ESV');assert.deepEqual(calls,['NIV']);
+ resolve();await pending;
+ assert.equal(nodes.quickTranslationLabel.textContent,'NIV');assert.equal(nodes.translationSelect.value,'NIV');assert.equal(nodes.quickTranslationSelect.disabled,false);
+ const failed=run('ASV');reject(Error('Offline'));await failed;
+ assert.equal(nodes.quickTranslationSelect.value,'NIV');assert.equal(nodes.translationSelect.disabled,false);assert.deepEqual(calls,['NIV','ASV','error']);
+});
+test('existing translation registry and reading/study preservation remain in the shared switch path',()=>{
+ const app=read('js/app.js');
+ assert.equal(TRANSLATIONS.length,24);
+ assert.match(app,/await ensureTranslationImported\(t\);[\s\S]*?const position=captureReaderPosition\(\);[\s\S]*?await saveSetting\(state.db, "translation", t\);\s*state.translation = t;/);
+ assert.match(app,/await openChapter\(state.book, state.chapter,false,position\);/);
+ assert.match(app,/if\(selected && !state.selectedKey\)selectVerse\(selected\)/);
+ assert.match(app,/mountStudyPage\(true\)/);
+ assert.match(app,/mode:previous\?\.mode,query:previous\?\.query/);
+ assert.match(app,/journey\?\.translationChanged\(\)/);
+});

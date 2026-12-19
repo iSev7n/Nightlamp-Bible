@@ -1,3 +1,72 @@
+# 2.9.0 — Explore the Word (Production)
+
+- Explore Scripture Geography offline with passage-linked locations, detailed terrain, biblical territories and parchment maps, and cross-references.
+- Look up biblical and everyday words through the integrated Tyndale, Open English WordNet and Webster 1913 dictionaries.
+- Enjoy more reading space in Scripture and Salvation Scroll, My Bible for notes, saved verses and highlights, quick translation switching, and organized Settings.
+- Use compact themed dropdowns, independent live text-size previews and a stable Appearance & Text panel.
+- Choose Install now or Later for updates; approved installs show the original Nightlamp icon filling with animated water and measured progress.
+- On Android, copy Scripture without a duplicate Nightlamp success popup. Desktop feedback and clipboard error messages remain.
+- Existing reading progress, notes, highlights, streaks, plans, settings, original artwork and supported Android widgets are preserved by retaining production storage and the native protocol.
+
+# 2.8.9 — Live reading-size previews (Staging)
+
+- Both font-size sliders stay together above the preview cards.
+- Bible and Scroll previews independently show the actual selected font size; Scroll no longer has a fixed 20px preview.
+- Live resizing updates typography without repeating theme or widget events; committed slider changes are saved.
+- Existing size limits, seven themes, update consent and personal data retained.
+
+# 2.8.8 — Reliable dropdowns and animated updates (Staging)
+
+- Replace native select touch interception with real, accessible button targets over all original single-select controls.
+- Background update preparation stays in Software updates; consent prompt offers Install now or Later.
+- Approved two-wave translucent Nightlamp icon animation uses measured progress, verifies activation, then fades before reload.
+- Preserve existing themes, offline content and local user data.
+
+# 2.8.7 — Unified themed dropdowns (Staging)
+
+- Replaced native dropdown popups throughout Nightlamp with one compact, theme-aware choice picker.
+- Bible translations show short version codes, English and other-language groups, and a checkmark for the active version. No repeated language or download/import labels.
+- Long book lists and similar filters are searchable; long chapter or verse lists use a compact number grid. Existing dropdown values, keyboard access, and change handlers are retained.
+- All existing themes, Scripture, personal data, offline resources, and update behavior remain unchanged.
+
+# 2.8.6 — Scripture and quick translation switching (Staging)
+
+- Renamed Reader to Scripture and removed the branded header from every Bible tab to increase reading and study space.
+- Added a compact, language-grouped Bible translation selector beside Study with all 24 existing translations and first-use download/import indicators.
+- Translation switching synchronizes with Settings, preserves the current reader reference and selected verse when available, and retains the active Study passage, category and dictionary query.
+- Existing personal data, artwork, theme colors, offline resources and update notification behavior retained.
+
+# 2.8.5 — Reading space and organized settings (Staging)
+
+- My Bible combines Notes, Saved and Highlights with direct Home shortcuts; Study stays separate.
+- Removed the app header from Reader and Scroll, tightened the existing circular Reader toolbar, and made the Scroll mode/progress row fade away after inactivity.
+- Organized Settings into dedicated subpages, including updates, version-by-version release notes, offline resources, recovery and licenses.
+- Existing data, artwork, themes, native widgets, translation library, atlas and offline behavior retained.
+
+# 2.8.4 — Unified offline dictionary and update progress (Staging)
+
+- Integrated Open English WordNet 2025 and Webster 1913 historical meanings with the existing Tyndale Bible Dictionary.
+- Offline lexical lookups in Reader, Scroll and Study; source and license notices retained in Settings.
+- Real file-count download and cache installation progress.
+- Compact Reader toolbar with Share/Copy and no redundant Geography shortcut.
+
+# 2.8.3 — Detailed offline Scripture Geography (Staging)
+
+- Shared offline multi-resolution terrain, Joshua-era allotments, crisp coastline and rivers, improved gestures, scale and label placement.
+- Existing Scripture location index retained. Production untouched.
+
+# 2.8.2 — Scripture Geography refinement (Staging)
+
+- Compact Study header and tabs; bounded Atlas/Geography SVG controls.
+- Source-specific verse location index, related passages, and four Ruth story chapters.
+- Source citations under Settings. No automatic name-only guesses.
+
+# 2.8.1 – Scripture Geography (Staging)
+
+- Passage-linked geography in Study, Bible and Salvation Scroll.
+- Bundled map layers, animated journey connections and offline Atlas search.
+- Built on 2.8.0; staging-only storage, update and widget channel.
+
 ## 2.8.0 — Living Flame · Production release
 
 - Promote tested staging features to the production channel. Existing production reading data storage and backup format remain unchanged.

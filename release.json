@@ -1,14 +1,15 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "channel": "production",
-  "title": "Living Flame · Official Release",
-  "publishedAt": "2026-12-17",
+  "title": "Explore the Word",
+  "publishedAt": "2026-12-19",
   "notes": [
-    "Living Flame: faster growth, new weekly colors, gradually outlined flames and up to three overlapping annual flames. Each completed seven-day streak cycle resets the week checks, not your streak.",
-    "Completed circles stay still; rising embers begin in week two. Animation controls and reduced-motion support are included.",
-    "Reading Activity counts lifetime Books Completed from existing Scripture history; no history is reset.",
-    "Four Android widgets: Verse of the Day, Discover Scripture, Bible Journey and Reading Stats, with responsive sizing, theme sync and SVG-style icons.",
-    "Improved update notifications, data-protection settings, local backups and native widget synchronization.",
-    "Preserves existing themes, notes, highlights, bookmarks, reading progress, plans and settings."
+    "Explore Scripture Geography offline with passage-linked locations, detailed terrain, biblical territories and parchment maps, and cross-references.",
+    "Look up biblical and everyday words through the integrated Tyndale, Open English WordNet and Webster 1913 dictionaries.",
+    "Enjoy more reading space in Scripture and Salvation Scroll, My Bible for notes, saved verses and highlights, quick translation switching, and organized Settings.",
+    "Use compact themed dropdowns, independent live text-size previews and a stable Appearance & Text panel.",
+    "Choose Install now or Later for updates; approved installs show the original Nightlamp icon filling with animated water and measured progress.",
+    "On Android, copy Scripture without a duplicate Nightlamp success popup. Desktop feedback and clipboard error messages remain.",
+    "Existing reading progress, notes, highlights, streaks, plans, settings, original artwork and supported Android widgets are preserved by retaining production storage and the native protocol."
   ]
 }

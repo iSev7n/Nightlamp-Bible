@@ -1,4 +1,5 @@
-import { openStudyLibrary, lookupDictionaryWord } from './study-library.js';
+import {renderLexicon} from './lexicon.js';
+import { openStudyLibrary, unifiedDictionaryWord } from './study-library.js';
 import { icon, iconButton, confirmThemed } from './design-system.js';
 import { wordStudyContext, originalLanguagePanel } from './original-language.js';
 // Translation-local formatting, stored inside the shared verse record for backup compatibility.
@@ -82,11 +83,14 @@ export function wordActions(verse,translation,index) {
   d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();resolve(null);},{once:true});document.body.append(d);d.showModal();
   const meaning=d.querySelector('.nl-quick-meaning');
   const english=TRANSLATIONS.find(t=>t.id===translation)?.lang==='en';
-  (english?lookupDictionaryWord(word):Promise.resolve(null)).then(entry=>{
+  (english?unifiedDictionaryWord(word):Promise.resolve(null)).then(result=>{
    if(!d.isConnected||!d.open)return;
    meaning.replaceChildren();
-   if(entry){const label=document.createElement('strong');label.textContent=entry.title+' · Tyndale Bible Dictionary';const copy=document.createElement('p');copy.textContent=entry.text;meaning.append(label,copy);}
-   else meaning.textContent=english?'No matching dictionary headword. Search the Study Library or explore the original-language verse.':'The Bible dictionary is in English. Explore the original-language verse or search the dictionary using an English term.';
+   if(result?.entries.length)renderLexicon(meaning,result.entries,{quick:true,word,historicalFirst:['KJV','KJVA','ASV','ENGRV'].includes(translation)});
+   if(result?.tyndale){const details=document.createElement('details');details.className='nl-dictionary-section';details.open=!result.entries.length;const title=document.createElement('summary');title.textContent='Biblical dictionary · '+result.tyndale.title;const copy=document.createElement('p');copy.textContent=result.tyndale.text;details.append(title,copy);meaning.append(details);}
+   if(result?.partial){const msg=document.createElement('small');msg.textContent='Some dictionary sources are unavailable.';meaning.append(msg);}
+   if(!result?.entries.length&&!result?.tyndale)meaning.append(document.createTextNode(english?'No matching definition. Search the Study Library or explore the original-language verse.':'The dictionary is in English. Explore the original-language verse or search using an English term.'));
+
   }).catch(()=>{if(d.isConnected&&d.open)meaning.textContent='Dictionary unavailable offline. Open the Study Library to download study resources.';});
  });
 }

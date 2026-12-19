@@ -20,7 +20,7 @@ const fakeFetch=async input=>{
  const file=new URL('../'+path,import.meta.url);
  assert.ok(fs.statSync(file).isFile(),'missing release file '+path);
  fetched.add(path);
- const response={ok:true, clone(){return response},async text(){return fs.readFileSync(file,'utf8')},async json(){return JSON.parse(fs.readFileSync(file,'utf8'))}};
+ const response={ok:true, clone(){return response},async arrayBuffer(){return fs.readFileSync(file)},async text(){return fs.readFileSync(file,'utf8')},async json(){return JSON.parse(fs.readFileSync(file,'utf8'))}};
  return response;
 };
 const context=vm.createContext({URL,Request,fetch:fakeFetch,self:{registration:{scope},location:{href:scope+'sw.js'},addEventListener(){}}});

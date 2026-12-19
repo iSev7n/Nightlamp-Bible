@@ -10,8 +10,8 @@ export function detectEnvironment(pathname = globalThis.location?.pathname || ''
     : 'production';
 }
 
-export const APP_ENV = detectEnvironment();
+export const APP_ENV = 'production'; // Official production distribution.
 export const IS_STAGING = APP_ENV === 'staging';
 export const STORAGE_SUFFIX = IS_STAGING ? '_staging' : '';
-export const APP_VERSION = '2.8.0';
+export const APP_VERSION = '2.9.0';
 export const scopedName = name => `${name}${STORAGE_SUFFIX}`;
