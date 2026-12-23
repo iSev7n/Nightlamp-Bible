@@ -1,15 +1,9 @@
 {
-  "version": "2.9.0",
+  "version": "2.9.1",
   "channel": "production",
-  "title": "Explore the Word",
-  "publishedAt": "2026-12-19",
+  "title": "Privacy policy access",
+  "publishedAt": "2026-12-23",
   "notes": [
-    "Explore Scripture Geography offline with passage-linked locations, detailed terrain, biblical territories and parchment maps, and cross-references.",
-    "Look up biblical and everyday words through the integrated Tyndale, Open English WordNet and Webster 1913 dictionaries.",
-    "Enjoy more reading space in Scripture and Salvation Scroll, My Bible for notes, saved verses and highlights, quick translation switching, and organized Settings.",
-    "Use compact themed dropdowns, independent live text-size previews and a stable Appearance & Text panel.",
-    "Choose Install now or Later for updates; approved installs show the original Nightlamp icon filling with animated water and measured progress.",
-    "On Android, copy Scripture without a duplicate Nightlamp success popup. Desktop feedback and clipboard error messages remain.",
-    "Existing reading progress, notes, highlights, streaks, plans, settings, original artwork and supported Android widgets are preserved by retaining production storage and the native protocol."
+    "Find the Nightlamp Bible Privacy Policy in Settings \u2192 About & Updates. The policy is also available offline after the update finishes."
   ]
 }

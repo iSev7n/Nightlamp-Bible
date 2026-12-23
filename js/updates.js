@@ -102,7 +102,7 @@ export function setupUpdates(reg, { flush, backup, lastBackup, safetyBackup, las
     </section>
     <section class="nl-card nl-settings" data-settings-view="release-notes">
       <details class="nl-release-notes" id="nl-release-notes" open>
-        <summary>Latest release <span id="nl-release-notes-version">2.9.0</span></summary>
+        <summary>Latest release <span id="nl-release-notes-version">2.9.1</span></summary>
         <ul id="nl-release-notes-list"><li>Loading release notes…</li></ul>
       </details>
     </section>

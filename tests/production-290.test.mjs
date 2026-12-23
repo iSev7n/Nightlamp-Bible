@@ -40,7 +40,7 @@ test('all direct Scripture copy routes use the shared single-feedback helper',()
  assert.match(refinement,/catch\{notice\('Clipboard permission blocked\.'\)/);
 });
 test('production storage identifiers and backup version remain compatible',()=>{
- assert.equal(APP_ENV,'production');assert.equal(APP_VERSION,'2.9.0');
+ assert.equal(APP_ENV,'production');assert.equal(APP_VERSION,'2.9.1');
  assert.equal(DB_NAME,'nightlamp_bible');assert.equal(DB_VERSION,4);
  assert.equal(READER_POSITION_KEY,'nightlamp-reader-position-v1');
  assert.equal(scopedName('nl-original-step-v1'),'nl-original-step-v1');
