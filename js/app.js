@@ -1,3 +1,4 @@
+import {setupTour} from './tour.js';
 import { setupSelectPickers } from './select-picker.js';
 import { APP_ENV } from './environment.js';
 import { normalizeReaderPosition, readReaderPosition, writeReaderPosition, visibleReaderPosition, restoreReaderPosition } from './reader-position.js';
@@ -509,8 +510,9 @@ function renderTimelineInto(targetEl) {
  * ============================================================================= */
 
 async function registerServiceWorker() {
+  if(globalThis.NightlampNative)return;
   if (!("serviceWorker" in navigator)) return;
-  try { return await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}); }
+  try { const localStaging = APP_ENV === "staging" && !/\/Nightlamp-Bible-Staging(?:\/|$)/i.test(location.pathname); const workerUrl = localStaging ? "./sw.js?channel=staging" : "./sw.js"; return await navigator.serviceWorker.register(workerUrl, {updateViaCache:"none"}); }
   catch(e) { console.warn("Nightlamp service worker registration failed",e); }
 }
 
@@ -675,7 +677,13 @@ function populateHighlightFilterUI(){const sel=$('hlFilterSelect');if(!sel)retur
  * ============================================================================= */
 
 function openSettings() { if ($("settingsModal")) { audio.stop(); showSettingsPage(); $("settingsModal").hidden = false; } }
-function closeSettings() { if (audio.session?.preview) audio.stop(); if ($("settingsModal")) $("settingsModal").hidden = true; }
+function closeSettings() { if (audio.session?.preview) audio.stop(); if ($("settingsModal")) {
+    document.querySelectorAll("dialog.nl-select-picker[open]").forEach(d=>d.close());
+    if ($("settingsModal").contains(document.activeElement)) document.activeElement.blur();
+    $("settingsModal").hidden = true;
+    document.body.classList.remove("sidebar-drawer-open");
+    requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
+  } }
 
 function translationMeta(id) {
   return TRANSLATIONS.find(t => t.id === id) || TRANSLATIONS[0];
@@ -814,6 +822,13 @@ function setupSettings() {
     openSettings();
   });
   on("settingsCloseBtn", "click", closeSettings);
+  window.nightlampBack=()=>{
+    const modal=Array.from(document.querySelectorAll('dialog[open]')).pop();
+    if(modal){if(!modal.matches('.nl-update-water-dialog')||!modal.querySelector('[data-water-dismiss]').hidden)modal.close();return true;}
+    if(!$("settingsModal").hidden){closeSettings();return true;}
+    if(document.body.classList.contains("sidebar-drawer-open")){document.body.classList.remove("sidebar-drawer-open");return true;}
+    return false;
+  };
 
   if ($("settingsModal")) {
     $("settingsModal").addEventListener("click", (e) => {
@@ -1944,6 +1959,7 @@ init().then(() => {
   splash.classList.add("finished");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) splash.remove();
   else setTimeout(() => splash.remove(), 200);
+  setTimeout(()=>setupTour(journey),250);
 }).catch(error => {
   console.error("Nightlamp startup failed", error);
   window.launchError();

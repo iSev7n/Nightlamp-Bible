@@ -5,6 +5,7 @@ const groups={
  '':[
  ['READING EXPERIENCE',[['appearance','Appearance & Text','Theme, font and text sizes','palette'],['reading','Bible & Scroll','Translation and reading preferences','book'],['quiet','Quiet Place','Distraction-free reading','quiet'],['audio','Audio & Narration','Voice, speed and playback','audio']]],
  ['CUSTOMIZATION',[['goals','Goals & Celebrations','Daily goal, animations and sounds','flame'],['study','Study Tools','Resources, note categories and highlight colors','dictionary']]],
+ ['HELP',[['howto','How to use Nightlamp','Guided tour and reading tips','info']]],
  ['APP & DATA',[['backup','Your Data','Back up, restore and recover reading history','data'],['about','About & Updates','Software, offline resources and licenses','info']]]],
  study:[['STUDY RESOURCES',[['study-library','Study Library','Dictionary, notes, people and themes','dictionary'],['original-language','Original-language study','Hebrew and Greek lexicon','book']]],['PERSONALIZE',[['note-types','Note categories','Add or organize note types','notes'],['highlight-colors','Highlight colors','Meanings and favorites','palette']]]],
  backup:[['READING DATA',[['backup-files','Backup & Restore','Export or import your reading history','data'],['recovery','Data recovery','Local safety snapshot and protection','clock']]]],

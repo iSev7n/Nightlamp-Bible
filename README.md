@@ -15,7 +15,7 @@ Improves TWA handshake diagnostics, accepts the transferred MessagePort without 
 
 Read a chapter, take in one verse at a time, or follow a guided plan. Nightlamp remembers your place and keeps your notes on your device. Once the app finishes its first download, you can keep reading offline. No account required.
 
-**Current production release: 2.9.2 (Narration and translations).** [Release and upgrade guide](docs/PRODUCTION-2.9.2.md).
+**Current production release: 2.9.3 (Guided tour and offline Android reader).** [Release and upgrade guide](docs/PRODUCTION-2.9.3.md).
 
 **[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/)** · [Install or run locally](#getting-started) · [Release notes](CHANGELOG.md)
 

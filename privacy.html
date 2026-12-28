@@ -28,7 +28,7 @@
 </ul>
 <p>When you use Scripture Geography, maps show places associated with the passage you select. This feature uses bundled geographic data and does not need your device’s GPS location. Nightlamp remembers the map layer you choose. Dictionary lookups use local resources.</p>
 <h2 id="3-android-widgets-and-browser-integration">3. Android widgets and browser integration</h2>
-<p>The Android companion opens the Nightlamp website through a Trusted Web Activity supported by the device's browser. The website sends a limited data snapshot to the Android companion through a verified local communication channel, so your home-screen widgets can display their content.</p>
+<p>From Android 0.4.3 the reader runs in an app-local WebView. Scripture, study files and English narration are bundled. Nightlamp contacts GitHub Pages for reader updates. The app stores reading data, local recovery copies and widget preferences on the device. The previous browser reader remains available for manual export. The two storage locations do not sync. Backup files you export remain wherever you save them.</p>
 <p>The snapshot may contain the selected theme, translation, date, Scripture verse and reference, reading goals, streak and achievement statistics, completion metrics, and current devotional plan details. This information is stored in the companion on your device and is not sent to a Nightlamp server by the widget bridge.</p>
 <p>Widget content is visible to people who can see your home screen. You can remove widgets through your device's home-screen controls.</p>
 <p>Your browser, Android operating system, Google Play and any device backup services may independently handle data according to their own privacy policies and your settings. Android system backup or device transfer may include other eligible app preferences. For Google services, see <a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a>.</p>
@@ -50,7 +50,7 @@
 <li>Use Settings → Your Data → Backup &amp; Restore → Export backup to keep a copy of supported reading and study data.</li>
 <li>Delete exported backup files using your device's file manager.</li>
 <li>To remove all local website data, clear the site data for the Nightlamp hosting origin in the browser used by the Android app or website. This may also affect other websites on the same origin, including Nightlamp Staging.</li>
-<li>Clear the Android companion's app storage in Android Settings to delete its locally stored widget snapshot and preferences. Removing or clearing the companion alone may not remove the browser's separate Nightlamp website data.</li>
+<li>Clear the Android companion's app storage in Android Settings to delete its reading data, recovery copies, widgets and preferences. Removing or clearing the companion alone may not remove the browser's separate Nightlamp website data.</li>
 </ul>
 <p>Clearing storage can permanently remove reading progress, notes and other saved information. Export a backup first if you want to retain these items. There is no Nightlamp account to delete.</p>
 <p>Support correspondence is retained only as reasonably necessary to respond, resolve issues, maintain appropriate records or comply with legal obligations. You may contact the developer to request deletion of information you previously provided, subject to applicable requirements. GitHub and other independent services follow their own retention policies.</p>

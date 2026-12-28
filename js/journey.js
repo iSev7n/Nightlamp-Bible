@@ -13,8 +13,8 @@ import { icon } from './design-system.js';
 import { COLORS, ICON_COLORS, chooseHighlight, paletteFavorites } from "./highlight-colors.js";
 import { editWords, wordStudyPatch, renderWordText, highlightColorsFor, WORD_COLORS, bindWordLongPress, wordActions, wordMarks, applyWordPatch, openInlineHighlight, closeInlineHighlight, inlineHighlightOpen, waitInlineSave } from "./word-study.js";
 import { toast as notice, achievementToast, setupAchievementSounds, stopAchievementSound, playCompletionSound, stopCompletionSound } from './notifications.js';
-import { getChapterOffline, loadSetting, saveSetting, verseStyleKey, saveVerseStyle, listAllStyles, restoreStudyRows } from './providers.js';
-import { getAll, getOne, putMany, stores } from './db.js';
+import { getChapterOffline, loadSetting, saveSetting, verseStyleKey, saveVerseStyle, listAllStyles, restoreReadingBackup } from './providers.js';
+import { getAll, getOne, stores } from './db.js';
 const $ = id => document.getElementById(id), key = v => `${v.book}|${v.chapter}|${v.verse}`;
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;',
@@ -206,10 +206,15 @@ export async function initJourney(ctx) {
     for (const event of ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin', 'focusout'])
         root.addEventListener(event, wakeControls, { passive: true });
     Object.assign(s.prefs, { spacing: 1.65, weight: 400, accent: '#d5b477' });
+    let protectionTimer,dirty=false,protecting=false;
+    const scheduleProtection=()=>{
+        dirty=true;
+        if(!protectionTimer)protectionTimer=setTimeout(()=>protect().catch(()=>notice('Recovery copy failed. Export a backup.')),8000);
+    };
     const save = () => {
         let snapshot = structuredClone(s);
         persist = persist.catch(() => {
-        }).then(() => saveSetting(db, 'journey-v2', snapshot)).catch(e => {
+        }).then(() => saveSetting(db, 'journey-v2', snapshot)).then(scheduleProtection).catch(e => {
             console.error(e);
             notice('Could not save progress. Check browser storage.');
         });
@@ -506,7 +511,7 @@ export async function initJourney(ctx) {
     }
     const modeKey = () => mode === 'custom' ? 'custom:'+customBook : mode;
     function modeState(k=modeKey()){return s.scrollModes[k] ??= {read:{},ref:null};}
-    function remember(){if(mode==='plan'){const e=lessonEntry();e.location='read';e.verse=pos;save();return;}const st=modeState();st.ref=queue[pos]||null;s.lastScrollMode=mode;if(mode==='sequential')s.position=pos;save();}
+    function remember(){if(document.getElementById("nl-tour"))return;if(mode==='plan'){const e=lessonEntry();e.location='read';e.verse=pos;save();return;}const st=modeState();st.ref=queue[pos]||null;s.lastScrollMode=mode;if(mode==='sequential')s.position=pos;save();}
     async function resumeMode(m, choose=false){
       if(m==='custom' && choose){const b=await themedInput('Choose a Bible book',{options:books,value:customBook});if(!books.includes(b)){if(page==='scroll')scroll();return;}customBook=b;s.customBook=b;}
       let q=refs;
@@ -718,6 +723,7 @@ export async function initJourney(ctx) {
         document.body.classList.toggle('nl-quiet-no-numbers', !p.quietNumbers);
         if(p.quietMode){stopAchievementSound();stopCompletionSound();audio.stop();document.querySelector('.nl-day-celebration')?.remove();}
         el.dataset.nlTheme = p.theme;
+        globalThis.NightlampNative?.theme?.(p.theme);
         document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--nl-bg').trim() || '#15121f');
         const lightPalette = ['light', 'sepia'].includes(p.theme);
         el.dataset.theme = lightPalette ? 'light' : 'dark';
@@ -788,6 +794,10 @@ export async function initJourney(ctx) {
             return;
         }
         applyAppearance();
+        if(k==='theme'){
+            document.querySelectorAll('dialog.nl-select-picker[open]').forEach(d=>d.close());
+            requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));});
+        }
         if (k === 'streakMotion' && page === 'home') home();
         save();
     }
@@ -824,7 +834,7 @@ export async function initJourney(ctx) {
     const buildBackupPayload = async () => ({
         format: 'nightlamp-2',
         backupVersion: 2,
-        appVersion: '2.9.2',
+        appVersion: '2.9.3',
         createdAt: new Date().toISOString(),
         origin: location.origin,
         readerPosition: ctx.readerPosition?.(),
@@ -834,7 +844,45 @@ export async function initJourney(ctx) {
         noteTypes: await loadSetting(db, 'note-types-v1'),
         highlightPreferences: {favorites:paletteFavorites(),labels:Object.fromEntries(await Promise.all(COLORS.map(async c=>[c,await loadSetting(db,`hlLabel_${c}`)])))}
     });
+    async function protect(force=false){
+        clearTimeout(protectionTimer);protectionTimer=null;
+        if(protecting){scheduleProtection();return;}
+        if(!dirty&&!force)return;
+        protecting=true;dirty=false;
+        try{
+            const copy=await buildBackupPayload();
+            const last=await loadSetting(db,'auto-recovery');
+            if(last && last.createdAt.slice(0,10)!==copy.createdAt.slice(0,10))
+                await saveSetting(db,'previous-recovery',last);
+            await saveSetting(db,'auto-recovery',copy);
+            if(globalThis.NightlampNative?.protect){
+                if(!NightlampNative.protect(JSON.stringify(copy)))throw Error('Android recovery failed');
+            }
+        }finally{protecting=false;}
+    }
+    document.addEventListener('nightlamp-study-saved',scheduleProtection);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)protect().catch(console.warn);});
+    document.addEventListener('click',async e=>{
+        const key=e.target.closest('[data-recovery-key]')?.dataset.recoveryKey;
+        if(!['auto-recovery','previous-recovery'].includes(key))return;
+        try{
+            const copy=await loadSetting(db,key);
+            if(!copy){notice('No copy available yet.');return;}
+            await downloadBackupPayload(copy,key==='auto-recovery'?'nightlamp-auto':'nightlamp-previous');
+        }catch{notice('Recovery export canceled or failed.');}
+    });
+    let resolveExport;
+    globalThis.nightlampExported=ok=>{resolveExport?.(ok);resolveExport=null;};
     const downloadBackupPayload = async (payload, prefix='nightlamp') => {
+        if(globalThis.NightlampNative?.exportJson){
+            if(resolveExport)throw Error('Export already open');
+            const saved=await new Promise(resolve=>{
+                resolveExport=resolve;
+                if(!NightlampNative.exportJson(prefix+'-'+date()+'.json',JSON.stringify(payload)))globalThis.nightlampExported(false);
+            });
+            if(!saved)throw Error('Backup not saved');
+            return;
+        }
         const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
@@ -1097,7 +1145,7 @@ export async function initJourney(ctx) {
             settings();
             return;
         }
-        if (a === 'export') { await exportBackup(); return; }
+        if (a === 'export') { try{await exportBackup();notice('Backup exported');}catch{notice('Backup canceled or failed');} return; }
         if (!current)
             return;
         let v = current.v;
@@ -1250,36 +1298,38 @@ export async function initJourney(ctx) {
         }
         if (el.id === 'nl-import' && el.files[0]) {
             try {
-                let o = JSON.parse(await el.files[0].text());
+                const file=el.files[0];el.value='';
+                if(file.size>64000000)throw Error('Backup too large');
+                let o = JSON.parse(await file.text());
                 if (o.format !== 'nightlamp-2' || !o.journey || !o.journey.prefs || !o.journey.days || !o.journey.read || !o.journey.cycle || !Array.isArray(o.styles) || !Array.isArray(o.bookmarks))
                     throw Error('Invalid backup');
+                if(typeof o.createdAt!=='string' || !Number.isFinite(Date.parse(o.createdAt)) ||
+                   [o.journey.days,o.journey.read,o.journey.cycle,o.journey.prefs,o.journey.plans].some(item=>!item||typeof item!=='object'||Array.isArray(item)) ||
+                   [...o.styles,...o.bookmarks].some(item=>!item||typeof item.key!=='string'))throw Error('Invalid record');
+                if(Object.values(o.journey.days).some(day=>!day?.refs||typeof day.refs!=='object') ||
+                    (o.journey.prefs.theme && !['nightlamp','midnight','amoled','sepia','light','forest','dark'].includes(o.journey.prefs.theme)))throw Error('Invalid settings');
+                const summary=Object.keys(o.journey.days).length+' days recorded, '+o.bookmarks.length+' bookmarks and '+o.styles.length+' study records. ';
                 const backupWhen = o.createdAt ? new Date(o.createdAt).toLocaleString() : 'date not recorded';
                 const backupFrom = o.appVersion || 'an earlier Nightlamp release';
-                if (!await themedInput('Review backup restore', { message: `Backup from ${backupFrom} · ${backupWhen}. Restore will replace journey progress and merge saved study records and bookmarks. Nightlamp first saves a local safety snapshot of this device.`, confirmOnly: true }))
+                if (!await themedInput('Review backup restore', { message: `Backup from ${backupFrom} · ${backupWhen}. ${summary}Restore will replace journey progress and merge saved study records and bookmarks. Nightlamp first saves a local safety snapshot of this device.`, confirmOnly: true }))
                     return;
                 // Preserve the current device state before any imported record is written.
                 await save();
                 const safetySnapshot = await buildBackupPayload();
-                await saveSetting(db, 'pre-restore-safety-backup-v1', safetySnapshot);
-                await saveSetting(db, 'last-safety-backup', safetySnapshot.createdAt);
+                await restoreReadingBackup(db,o,safetySnapshot,COLORS);
                 document.dispatchEvent(new Event('nl-safety-backup-created'));
-                await restoreStudyRows(db, o.styles);
-                await putMany(db, stores().BOOKMARKS, o.bookmarks);
-                if (Array.isArray(o.noteTypes)) {
-                    await saveSetting(db, 'note-types-v1', o.noteTypes);
-                    await ctx.reloadNoteTypes?.();
-                }
-                if(o.highlightPreferences){const hp=o.highlightPreferences;if(Array.isArray(hp.favorites))await saveSetting(db,'highlight-favorites',hp.favorites);for(const c of COLORS)if(typeof hp.labels?.[c]==='string')await saveSetting(db,`hlLabel_${c}`,hp.labels[c].slice(0,60));await ctx.reloadHighlightPreferences?.();}
                 s = { ...blank(), ...o.journey, scrollModes:o.journey.scrollModes||{}, prefs: { ...defaults, ...o.journey.prefs } };
                 s.prefs.size = Math.min(32, Math.max(16, Number(s.prefs.size) || 28));
                 s.prefs.bibleSize = Math.min(26, Math.max(12, Number(s.prefs.bibleSize) || 18));
                 refreshReadShading();
                 await save();
+                if(Array.isArray(o.noteTypes))await ctx.reloadNoteTypes?.();
+                if(o.highlightPreferences)await ctx.reloadHighlightPreferences?.();
                 await refreshStudy();
                 settings();
                 if(s.prefs.quietMode){$('tabReader').click();show('bible');}
                 if(o.readerPosition)await ctx.restoreReaderPosition?.(o.readerPosition);
-                notice('Backup restored');
+                document.dispatchEvent(new Event('nightlamp-import-ok'));notice('Backup restored');
             }
             catch (err) {
                 notice('Invalid or unreadable backup');
@@ -1390,6 +1440,7 @@ export async function initJourney(ctx) {
           completion:Math.min(100,100*Object.keys(s.cycle).length/refs.length), achievements:Object.keys(s.earned).length, achievementTotal:A.length,
           plan:active ? {title:active.title, day:i+1, totalDays:active.days.length, ...planProgress(active,i)} : null };
     });
+    if(old)scheduleProtection();
     await refreshStudy();
     settings();
     if(s.prefs.quietMode)$('tabReader').click();
@@ -1397,7 +1448,7 @@ export async function initJourney(ctx) {
     return {
         settings,
         isRead, refreshReadShading,
-        flush: save,
+        flush: async()=>{await save();await protect(true);},
         exportBackup,
         exportSafetyBackup,
         audioChapter:()=>!!s.prefs.audioChapter,
@@ -1417,6 +1468,11 @@ export async function initJourney(ctx) {
             save();
         },
         highlightOpened,
+        tourPage: target=>{
+            if(target==='study'){show('bible',false);ctx.openBibleTab('study');return;}
+            if(target==='bible'||!document.getElementById('panelStudy').hidden)ctx.openBibleTab('reader');
+            show(target,false);
+        },
         resetReader: () => {traditional.clear();stopReading();}
     };
 }

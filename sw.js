@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.9.2";
+const VERSION = "2.9.3";
 const WORKER_URL = new URL(self.location?.href || self.registration.scope);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const CHANNEL = "production";
@@ -49,6 +49,7 @@ const PRECACHE = [
   "./js/app.js",
   "./js/reader-position.js",
   "./js/updates.js",
+  "./js/tour.js",
   "./js/update-animation.js",
   "./version.json",
   "./release.json",

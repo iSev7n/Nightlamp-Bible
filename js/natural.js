@@ -1,8 +1,11 @@
 export const voices={af_heart:'Heart · US',am_michael:'Michael · US',bf_emma:'Emma · UK',bm_george:'George · UK'};
-export let native=false;
+const direct=!!globalThis.NightlampNative?.render;
+export let native=direct;
+if(direct)globalThis.nightlampReady=id=>complete(id);
 let send=null,parts=[],workerNative=false;
 // Only the verified production TWA port can supply a native renderer.
 export function connectVoice(transport){
+  if(direct)return;
   if(send&&job?.android)release();
   send=transport;native=!!send;
   const label=globalThis.document?.getElementById?.('nl-engine');
@@ -20,7 +23,7 @@ function complete(id){
   if(!job||job.id!==id)return;
   const current=job;job=null;clearTimeout(current.timer);
   try{
-    const bytes=atob(parts.join(''));parts=[];
+    const bytes=atob(direct?NightlampNative.take(id):parts.join(''));parts=[];
     if(!bytes.length||bytes.length%2)throw Error('Invalid speech');
     const samples=new Float32Array(bytes.length/2);
     for(let i=0;i<samples.length;i++)
@@ -32,7 +35,7 @@ let worker,ctx,src,job,idle,serial=0,epoch=0;
 function release(){
   clearTimeout(idle);
   worker?.terminate(); worker=null;
-  if(job){if(job.android)try{send?.({cancel:true,id:job.id});}catch{}parts=[];clearTimeout(job.timer);job.reject(Error('Canceled'));job=null;}
+  if(job){if(job.android)try{if(direct)NightlampNative.cancel();else send?.({cancel:true,id:job.id});}catch{}parts=[];clearTimeout(job.timer);job.reject(Error('Canceled'));job=null;}
 }
 export function cancelSpeech(stopWorker=true){
   epoch++;
@@ -64,7 +67,7 @@ function prepare(text,voice,progress){
       if(data.progress){job.progress(data.progress);return;}
       if(data.id!==job.id)return;
       if(data.ids){
-        try{parts=[];send({id:job.id,voice:job.voice,ids:data.ids});}
+        try{parts=[];if(direct)NightlampNative.render(job.id,job.voice,JSON.stringify(data.ids));else send({id:job.id,voice:job.voice,ids:data.ids});}
         catch(e){release();}
         return;
       }

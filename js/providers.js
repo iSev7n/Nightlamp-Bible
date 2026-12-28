@@ -90,6 +90,7 @@ export async function toggleBookmark(db, { translation, book, chapter }) {
 
   if (existing) {
     await deleteOne(db, stores().BOOKMARKS, key);
+    globalThis.document?.dispatchEvent(new Event('nightlamp-study-saved'));
     return false;
   }
 
@@ -100,6 +101,7 @@ export async function toggleBookmark(db, { translation, book, chapter }) {
     chapter,
     savedAt: Date.now()
   });
+  globalThis.document?.dispatchEvent(new Event('nightlamp-study-saved'));
 
   return true;
 }
@@ -122,6 +124,7 @@ export async function saveVerseStyle(db, style) {
     updatedAt: Date.now()
   };
   await putOne(db, stores().VERSE_STYLES,next);
+  globalThis.document?.dispatchEvent(new Event('nightlamp-study-saved'));
   return next;
 }
 
@@ -224,3 +227,26 @@ export async function getDiveTags(book, chapter, verse) {
   return _diveTags[verseKey(book, chapter, verse)] || [];
 }
 
+
+// Commit the safety copy and all imported records in one transaction.
+export async function restoreReadingBackup(db,copy,previous,colors) {
+  const {SETTINGS,VERSE_STYLES,BOOKMARKS}=stores();
+  const styles=[...copy.styles,...migrateStudyRows(copy.styles)];
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction([SETTINGS,VERSE_STYLES,BOOKMARKS],'readwrite');
+    tx.oncomplete=resolve;
+    tx.onabort=()=>reject(tx.error||Error('Restore aborted'));
+    const put=(key,value)=>tx.objectStore(SETTINGS).put({key,value});
+    try {
+      put('pre-restore-safety-backup-v1',previous);
+      put('last-safety-backup',previous.createdAt);
+      put('journey-v2',copy.journey);
+      for(const row of styles)tx.objectStore(VERSE_STYLES).put(row);
+      for(const row of copy.bookmarks)tx.objectStore(BOOKMARKS).put(row);
+      if(Array.isArray(copy.noteTypes))put('note-types-v1',copy.noteTypes);
+      const hp=copy.highlightPreferences;
+      if(Array.isArray(hp?.favorites))put('highlight-favorites',hp.favorites);
+      for(const c of colors)if(typeof hp?.labels?.[c]==='string')put('hlLabel_'+c,hp.labels[c].slice(0,60));
+    } catch(err){tx.abort();reject(err);}
+  });
+}

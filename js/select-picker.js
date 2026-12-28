@@ -81,7 +81,8 @@ function openPicker(select,trigger){
   if(active===d)active=null;
   trigger.setAttribute('aria-expanded','false');
   d.remove();
-  if(trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true});
+  if(trigger.isConnected&&!trigger.disabled&&!trigger.closest('[hidden]')&&select.dataset.pref!=='theme')trigger.focus({preventScroll:true});
+  else trigger.blur();
  },{once:true});
  d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
  document.body.append(d);

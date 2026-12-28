@@ -44,7 +44,12 @@ export function createUpdateAnimation(){
  let target=0,level=0,raf=0,last=0;
  function draw(t){const paths=waterLayers(level,t/1000,reduced);front.setAttribute('d',paths.front);frontMask.setAttribute('d',paths.front);rearMask.setAttribute('d',paths.rear);}
  function tick(t){if(!d.open){raf=0;return;}const dt=Math.min(64,t-(last||t));last=t;level=reduced?target:Math.min(target,level+dt*.17);draw(t);raf=requestAnimationFrame(tick);}
- function set(p,label){target=Math.max(target,overallUpdateProgress(p));counter.textContent=target+'%';counter.setAttribute('aria-valuenow',target);stage.textContent=label;}
+ function set(p,label){
+   if(p?.stage==='native-wait'){
+     // The Android bridge only reports completion. Waves show activity without a percentage.
+     target=42;counter.textContent='';counter.removeAttribute('aria-valuenow');stage.textContent=label;return;
+   }
+   target=Math.max(target,overallUpdateProgress(p));counter.textContent=target+'%';counter.setAttribute('aria-valuenow',target);stage.textContent=label;}
  function hide(){cancelAnimationFrame(raf);raf=0;if(d.open)d.close();}
  d.addEventListener('cancel',e=>e.preventDefault());
  close.onclick=hide;
@@ -52,7 +57,7 @@ export function createUpdateAnimation(){
   show(p={stage:'preparing'},label='Preparing update'){target=level=last=0;d.classList.remove('complete','fading');close.hidden=true;set(p,label);draw(0);if(!d.open)d.showModal();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);},
   progress:set,
   fail(message){stage.textContent=message;close.hidden=false;},
-  async finish(){set({stage:'activated'},'Update complete');d.classList.add('complete');await new Promise(r=>setTimeout(r,reduced?200:1000));d.classList.add('fading');await new Promise(r=>setTimeout(r,reduced?0:260));hide();},
+  async finish(label='Update complete'){set({stage:'activated'},label);d.classList.add('complete');await new Promise(r=>setTimeout(r,reduced?200:1000));d.classList.add('fading');await new Promise(r=>setTimeout(r,reduced?0:260));hide();},
   hide
  };
 }

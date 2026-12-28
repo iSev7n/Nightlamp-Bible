@@ -1930,3 +1930,23 @@ body.nl-bible .nl-bible-tabs .tabbtn{flex:1 1 0;min-width:0;white-space:nowrap;p
 .nl-update-water-dialog.fading::backdrop{opacity:0;transition:opacity .26s}
 .nl-update-water-dialog [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.nl-water-check,.nl-update-water-dialog.fading,.nl-update-water-dialog.fading::backdrop{transition:none}}
+
+/* Guided tour and Settings reference */
+#nl-tour{position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;border:0;background:transparent;overflow:hidden;color:var(--nl-text);font:16px/1.45 system-ui;text-align:left}
+#nl-tour::backdrop{background:transparent}
+#nl-tour.tour-dim{background:rgb(9 6 20 / .72)}
+#nl-tour .tour-hole{position:absolute;box-sizing:border-box;border:2px solid #ffdb89;border-radius:12px;box-shadow:0 0 0 200vmax rgb(9 6 20 / .73);pointer-events:none}
+#nl-tour section{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(372px,calc(100% - 28px));padding:20px;border-radius:22px;background:var(--nl-panel);border:1px solid var(--nl-border);box-shadow:0 12px 32px #08031355;overflow:auto}
+#nl-tour .tour-kicker{font-size:11px;color:var(--nl-gold);font-weight:700;letter-spacing:.16em;white-space:pre}
+#nl-tour h2{color:var(--nl-text);font:normal 1.55rem/1.14 Georgia,serif;margin:10px 0;outline:none}
+#nl-tour p,.nl-guide p{color:var(--nl-muted);font-size:15px;line-height:1.52;margin:8px 0 16px}
+#nl-tour footer{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+#nl-tour button{font:600 14px system-ui;background:transparent;border:0;border-radius:15px;padding:9px 12px;min-height:44px;color:var(--nl-text)}
+#nl-tour button[data-skip]{margin-right:auto;color:var(--nl-muted);padding-left:0}
+#nl-tour button[data-next]{background:var(--nl-gold);color:var(--nl-bg);padding:10px 19px}
+#nl-tour [hidden],.nl-guide[hidden]{display:none!important}
+.nl-guide details{background:var(--nl-panel);border:1px solid var(--nl-border);border-radius:15px;padding:0 15px;margin:10px 0;color:var(--nl-text)}
+.nl-guide summary{padding:15px 0;font-weight:600;cursor:pointer}
+.nl-guide .nl-button{width:100%;min-height:46px;margin-bottom:10px}
+
+.nl-move{width:min(90vw,420px);padding:22px;max-height:85dvh;overflow:auto;color:var(--nl-text);background:var(--nl-bg);line-height:1.5;border-radius:20px}.nl-move button{width:100%;margin:5px 0}.nl-move::backdrop{background:#080917bb}
