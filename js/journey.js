@@ -185,6 +185,26 @@ export async function initJourney(ctx) {
     s.scrollModes ??= {}; let customBook = s.customBook || books[0];
     let planTab = 'discover', activityPeriod = 7;
     const root = $('nl-page'), nav = $('nl-nav');
+    const indicator = document.createElement('span');
+    indicator.id='nl-position-hint';
+    indicator.setAttribute('aria-hidden','true');
+    root.after(indicator);
+    root.classList.add('nl-overlay-scroll');
+    const touchLayout=matchMedia('(pointer:coarse), (hover:none)');
+    let fadeTimer;
+    root.addEventListener('scroll',()=>{
+        if(!touchLayout.matches || root.hidden)return;
+        const height=root.clientHeight, range=root.scrollHeight-height;
+        if(range<=0 || height<48)return;
+        const length=Math.min(68,Math.max(28,height*height/root.scrollHeight),height-8);
+        const progress=Math.max(0,Math.min(1,root.scrollTop/range));
+        const y=root.getBoundingClientRect().top+4+progress*(height-8-length);
+        indicator.style.height=length+'px';
+        indicator.style.transform='translateY('+y+'px)';
+        indicator.classList.add('moving');
+        clearTimeout(fadeTimer);
+        fadeTimer=setTimeout(()=>indicator.classList.remove('moving'),550);
+    },{passive:true});
     let idleTimer, lessonView = null;
     function wakeControls() {
         let el = root.querySelector('.nl-scroll');
@@ -834,7 +854,7 @@ export async function initJourney(ctx) {
     const buildBackupPayload = async () => ({
         format: 'nightlamp-2',
         backupVersion: 2,
-        appVersion: '2.9.3',
+        appVersion: '2.9.4',
         createdAt: new Date().toISOString(),
         origin: location.origin,
         readerPosition: ctx.readerPosition?.(),

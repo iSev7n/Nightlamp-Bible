@@ -614,6 +614,7 @@ select.input{
    Custom Scrollbars
    ========================= */
 
+@media (hover: hover) and (pointer: fine) {
 /* WebKit browsers (Chrome, Edge, Safari) */
 
 
@@ -694,6 +695,8 @@ select.input{
   scrollbar-color: #b5b5b5 #f0f0f0;
 }
 
+
+}
 
 /* Keep browser controls and embedded surfaces aligned with Nightlamp's selected palette.
    The `only` keyword prevents Chromium's automatic darkening from rewriting custom themes. */

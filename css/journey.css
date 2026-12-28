@@ -1932,11 +1932,15 @@ body.nl-bible .nl-bible-tabs .tabbtn{flex:1 1 0;min-width:0;white-space:nowrap;p
 @media(prefers-reduced-motion:reduce){.nl-water-check,.nl-update-water-dialog.fading,.nl-update-water-dialog.fading::backdrop{transition:none}}
 
 /* Guided tour and Settings reference */
-#nl-tour{position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;border:0;background:transparent;overflow:hidden;color:var(--nl-text);font:16px/1.45 system-ui;text-align:left}
-#nl-tour::backdrop{background:transparent}
-#nl-tour.tour-dim{background:rgb(9 6 20 / .72)}
-#nl-tour .tour-hole{position:absolute;box-sizing:border-box;border:2px solid #ffdb89;border-radius:12px;box-shadow:0 0 0 200vmax rgb(9 6 20 / .73);pointer-events:none}
-#nl-tour section{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(372px,calc(100% - 28px));padding:20px;border-radius:22px;background:var(--nl-panel);border:1px solid var(--nl-border);box-shadow:0 12px 32px #08031355;overflow:auto}
+#nl-tour{--tour-shade:rgba(0,0,0,.62);position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;border:0;background:transparent;overflow:hidden;color:var(--nl-text);font:16px/1.45 system-ui;text-align:left}
+@supports (color:color-mix(in srgb,black,white)){
+ #nl-tour{--tour-shade:color-mix(in srgb,var(--nl-bg) 55%,rgba(0,0,0,.52))}
+ :root:is([data-nl-theme=light],[data-nl-theme=sepia]) #nl-tour{--tour-shade:color-mix(in srgb,var(--nl-text) 52%,transparent)}
+}
+#nl-tour::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#nl-tour.tour-dim{background:var(--tour-shade)}
+#nl-tour .tour-hole{position:absolute;box-sizing:border-box;border:2px solid var(--nl-gold);border-radius:12px;box-shadow:0 0 0 200vmax var(--tour-shade);pointer-events:none}
+#nl-tour section{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(372px,calc(100% - 28px));padding:20px;border-radius:22px;background:var(--nl-panel);border:1px solid var(--nl-border);box-shadow:0 12px 32px #0003;overflow:auto}
 #nl-tour .tour-kicker{font-size:11px;color:var(--nl-gold);font-weight:700;letter-spacing:.16em;white-space:pre}
 #nl-tour h2{color:var(--nl-text);font:normal 1.55rem/1.14 Georgia,serif;margin:10px 0;outline:none}
 #nl-tour p,.nl-guide p{color:var(--nl-muted);font-size:15px;line-height:1.52;margin:8px 0 16px}
@@ -1950,3 +1954,14 @@ body.nl-bible .nl-bible-tabs .tabbtn{flex:1 1 0;min-width:0;white-space:nowrap;p
 .nl-guide .nl-button{width:100%;min-height:46px;margin-bottom:10px}
 
 .nl-move{width:min(90vw,420px);padding:22px;max-height:85dvh;overflow:auto;color:var(--nl-text);background:var(--nl-bg);line-height:1.5;border-radius:20px}.nl-move button{width:100%;margin:5px 0}.nl-move::backdrop{background:#080917bb}
+
+/* Let the mobile page use its full width. The indicator never captures gestures. */
+#nl-position-hint{display:none}
+@media (pointer:coarse), (hover:none){
+ #nl-page.nl-overlay-scroll{scrollbar-width:none;scrollbar-gutter:auto}
+ #nl-page.nl-overlay-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+ #nl-position-hint{display:block;position:fixed;top:0;right:2px;z-index:19;width:3px;border-radius:3px;background:var(--nl-text);pointer-events:none;opacity:0;transition:opacity 180ms ease}
+ #nl-position-hint.moving{opacity:.54;transition:none}
+ #nl-page[hidden] ~ #nl-position-hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){#nl-position-hint{transition:none}}
