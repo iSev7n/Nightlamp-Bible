@@ -1,0 +1,32 @@
+Nightlamp Bible production • Optional English narration
+No VoiceLink source, binaries, or Windows speech bridge are included.
+
+Kokoro-82M v1.0 by hexgrad. ONNX conversion by ONNX Community.
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+Apache License 2.0, see Apache-2.0.txt. The q8 graph model_quantized.onnx
+is split in byte order into five parts (19,000,000 bytes except the last).
+The model weights are unchanged. Reassembled SHA-256:
+fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478
+Includes model config, tokenizer and tokenizer config.
+
+kokoro-js 1.2.1, hexgrad and Xenova, Apache-2.0.
+https://www.npmjs.com/package/kokoro-js/v/1.2.1
+Includes voices af_heart, am_michael, bf_emma and bm_george.
+Modified dist/kokoro.web.js for same-origin voices, production cache name
+and disabling the shared Transformers model cache. No changes to phonemes
+or model inference. Browser bundle incorporates Transformers.js and phonemizer.
+https://github.com/huggingface/transformers.js (Apache-2.0)
+https://www.npmjs.com/package/phonemizer (Apache-2.0 package metadata)
+https://github.com/espeak-ng/espeak-ng (speech tooling used by phonemizer)
+Review upstream phonemizer/eSpeak NG redistribution terms and corresponding
+source obligations before public distribution.
+
+ONNX Runtime Web by Microsoft, distributed with Transformers.js 3.5.1.
+https://github.com/microsoft/onnxruntime
+Includes ort-wasm-simd-threaded.jsep.mjs and .wasm
+See ONNX-LICENSE.txt and ONNX-ThirdPartyNotices.txt.
+eSpeak NG is licensed under GPL version 3 or later. See GPL-3.0.txt.
+Phonemizer source and build instructions: https://github.com/xenova/phonemizer.js
+Kokoro JS source: https://github.com/hexgrad/kokoro/tree/main/kokoro.js
+2.9.2 also exports the tokenizer for the Android engine. The Android app uses
+the Android ONNX runtime and separate voice banks in place of the web model files.

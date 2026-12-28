@@ -15,7 +15,7 @@ Improves TWA handshake diagnostics, accepts the transferred MessagePort without 
 
 Read a chapter, take in one verse at a time, or follow a guided plan. Nightlamp remembers your place and keeps your notes on your device. Once the app finishes its first download, you can keep reading offline. No account required.
 
-**Current production release: 2.9.0 (Explore the Word).** [Release and upgrade guide](docs/PRODUCTION-2.9.0.md).
+**Current production release: 2.9.2 (Narration and translations).** [Release and upgrade guide](docs/PRODUCTION-2.9.2.md).
 
 **[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/)** · [Install or run locally](#getting-started) · [Release notes](CHANGELOG.md)
 
@@ -53,7 +53,7 @@ Prefer to leave the numbers behind? **Quiet Place** pauses tracking and celebrat
 <summary><strong>More ways to read and study</strong></summary>
 
 - **Home** lets you resume reading or open the Verse of the Day in context. The artwork behind *Continue Your Journey* changes daily on a 30-day rotation.
-- **Settings → Reading** offers themes, text size and [24 translations across 12 languages](js/translations.js). Choose a voice and playback speed under **Audio & Narration**. Available voices depend on your device.
+- **Settings → Reading** offers themes, text size and [28 translations across 16 languages](js/translations.js). Choose a voice and playback speed under **Audio & Narration**. Available voices depend on your device.
 - **Notes**, **Saved** and **Highlights** bring you back to passages you marked. Notes show an updated date after you edit them.
 - **Study** includes original-language resources and study notes. Open the resources you need while connected before relying on them offline.
 - **Plans** include guided readings, explanations, reflection prompts and prayer. Plans marked *Coming Soon* are visible in Discover but unavailable to start.

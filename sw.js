@@ -2,7 +2,7 @@
  * sw.js - safer install + GET-only runtime caching
  */
 
-const VERSION = "2.9.1";
+const VERSION = "2.9.2";
 const WORKER_URL = new URL(self.location?.href || self.registration.scope);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const CHANNEL = "production";
@@ -30,6 +30,14 @@ const PRECACHE = [
   "./js/scroll-gesture.js",
   "./js/refinement.js",
   "./js/audio.js",
+  "./js/natural.js",
+  "./narration/tokens.js",
+  "./narration/worker.js",
+  "./narration/kokoro.web.js",
+  "./narration/config.json",
+  "./narration/tokenizer.json",
+  "./narration/tokenizer_config.json",
+
   "./js/settings-menu.js",
   "./js/settings-layout.js",
   "./js/notifications.js",
@@ -93,6 +101,10 @@ const PRECACHE = [
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 
+  "./data/pl_ubg.xml",
+  "./data/ro_vdc.xml",
+  "./data/sv_sfb15.xml",
+  "./data/hi_irvhin.xml",
   "./data/EnglishKJBible.xml",
   "./data/EnglishESVBible.xml",
   "./data/EnglishNIVBible.xml",

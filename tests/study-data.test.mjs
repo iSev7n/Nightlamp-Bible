@@ -19,11 +19,11 @@ assert.equal(row.migrationSources.length,3);
 assert.deepEqual(migrateStudyRows([...legacy,row]),[]);
 assert.deepEqual(migrateStudyRows([...legacy,{...row,bookmarked:false,color:'none',note:''}]),[]);
 assert.equal(migrateStudyRows([{...legacy[0],verse:3}])[0].verse,3);
-assert.equal(TRANSLATIONS.length,24);
-assert.equal(new Set(TRANSLATIONS.map(t=>t.store())).size,24);
-assert.equal(new Set(TRANSLATIONS.map(t=>t.language)).size,12);
+assert.equal(TRANSLATIONS.length,28);
+assert.equal(new Set(TRANSLATIONS.map(t=>t.store())).size,28);
+assert.equal(new Set(TRANSLATIONS.map(t=>t.language)).size,16);
 for(const t of TRANSLATIONS){assert.equal(verseStyleKey(t.id,'Genesis',1,2),sharedStudyKey('Genesis',1,2));assert.ok(translationStore(t.id));}
 assert.equal(translationStore('NVI_ES'),translationStore('NVI-ES'));
 assert.equal(translationStore('UNKNOWN'),null);
 assert.equal(legacy[0].note,'KJV note');
-console.log('PASS: shared keys for all 24 translations, legacy migration, conflicting notes/colors, formatting, original preservation, idempotence, cleared-state protection, translation registry.');
+console.log('PASS: shared keys for all 28 translations, legacy migration, conflicting notes/colors, formatting, original preservation, idempotence, cleared-state protection, translation registry.');

@@ -527,11 +527,24 @@ export async function initJourney(ctx) {
         show('scroll');
     }
     let pendingScrollAudio = null, scrollHandoff = null;
-    async function scroll() {
+    async function scrollRows(v){
+        if(!s.prefs.audioChapter)return [v];
+        const chapter=await getChapterOffline(db,ctx.translation(),v.book,v.chapter);
+        return [v,...chapter.filter(x=>x.verse>v.verse)];
+    }
+    function followScroll(row){
+        if(page!=='scroll'||!s.prefs.follow||queue[pos]===key(row))return;
+        const i=queue.indexOf(key(row));
+        // Keep a curated selection intact when its chapter includes other verses.
+        if(i<0)return;
+        pos=i;
+        scroll(true).catch(console.warn);
+    }
+    async function scroll(fromAudio=false) {
         closeInlineHighlight();
         disposeScrollGesture?.(); disposeScrollGesture = null;
         const session = audio.session;
-        if (session?.scroll) {
+        if (session?.scroll && fromAudio!==true) {
             if (pendingScrollAudio?.session !== session) {
                 pendingScrollAudio = {session, autoplay:session.status === 'playing'};
                 if (session.status === 'playing') audio.toggle();
@@ -613,9 +626,11 @@ export async function initJourney(ctx) {
             $('nl-read-state').textContent = '✓ Read';
         updatePlanProgress();
         if (pendingScrollAudio?.session === audio.session && audio.session?.scroll) {
+            const rows=await scrollRows(v);
+            if(t!==token||session!==audio.session||!pendingScrollAudio)return;
             const {autoplay} = pendingScrollAudio;
             pendingScrollAudio = null;
-            audio.retarget(v,autoplay);
+            audio.retarget(v,autoplay,rows);
         }
     }
     let lastWheel = 0;
@@ -809,7 +824,7 @@ export async function initJourney(ctx) {
     const buildBackupPayload = async () => ({
         format: 'nightlamp-2',
         backupVersion: 2,
-        appVersion: '2.9.1',
+        appVersion: '2.9.2',
         createdAt: new Date().toISOString(),
         origin: location.origin,
         readerPosition: ctx.readerPosition?.(),
@@ -1090,8 +1105,13 @@ export async function initJourney(ctx) {
         if(a==='listen'){
             const session=audio.session;
             const row=session?.rows[session.index];
-            if(session?.scroll && session.translation===ctx.translation() && row?.book===v.book && row.chapter===v.chapter && row.verse===v.verse) audio.toggle();
-            else audio.start([v],ctx.translation(),{scroll:true});
+            if(session?.scroll && session.status!=='complete' && session.translation===ctx.translation() && row?.book===v.book && row.chapter===v.chapter && row.verse===v.verse) audio.toggle();
+            else {
+                const at=token, lang=ctx.translation();
+                const rows=await scrollRows(v);
+                if(at===token&&page==='scroll'&&lang===ctx.translation()&&session===audio.session)
+                    audio.start(rows,lang,{scroll:true,onVerse:followScroll});
+            }
             return;
         }
         if (a === 'copy') {

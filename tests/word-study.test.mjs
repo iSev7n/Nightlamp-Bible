@@ -17,7 +17,7 @@ assert.equal(other.note,'shared');assert.equal(other.color,'sky');
 for(const t of TRANSLATIONS){const x='God, 神이 creó svět!';assert.equal(tokenize(x,t.id).map(y=>y.text).join(''),x);}
 assert.deepEqual(wordMarks(JSON.parse(JSON.stringify(other)),'KJV',text),edited);
 assert.deepEqual(wordMarks({...other,wordStudy:{KJV:{...other.wordStudy.KJV,segmentation:'wrong'}}},'KJV',text),{});
-console.log('PASS: word/phrase patches, independent colors, bold/underline, selective removal, translation isolation, exact text and segmentation guard, backup roundtrip, all 24 language tokenizers.');
+console.log('PASS: word/phrase patches, independent colors, bold/underline, selective removal, translation isolation, exact text and segmentation guard, backup roundtrip, all 28 language tokenizers.');
 const {selectWord}=await import('../js/word-study.js');
 assert.deepEqual([...selectWord('single',new Set([1,2]),null,4).selection],[4]);
 assert.deepEqual([...selectWord('single',new Set([4]),null,4).selection],[4]);

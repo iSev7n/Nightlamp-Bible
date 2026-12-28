@@ -15,7 +15,7 @@
 import { IS_STAGING } from './environment.js';
 
 export const DB_NAME = IS_STAGING ? 'nightlamp_bible_staging' : 'nightlamp_bible';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 const STORES = {
   KJV_VERSES: "kjv_verses",
@@ -30,6 +30,10 @@ const STORES = {
   AMPC_VERSES: "ampc_verses",
   NVI_ES_VERSES: "nvi_es_verses",
 
+  UBG_VERSES: "pl_ubg_verses",
+  VDC_VERSES: "ro_vdc_verses",
+  SFB15_VERSES: "sv_sfb15_verses",
+  IRVHIN_VERSES: "hi_irvhin_verses",
   VBG_VERSES: "bg_vbg_verses",
   BKR_VERSES: "cs_bkr_verses",
   SCH1951_VERSES: "de_sch1951_verses",
@@ -87,6 +91,10 @@ export async function openDb() {
       ensureVerseStore(STORES.AMPC_VERSES);
       ensureVerseStore(STORES.NVI_ES_VERSES);
 
+      ensureVerseStore(STORES.UBG_VERSES);
+      ensureVerseStore(STORES.VDC_VERSES);
+      ensureVerseStore(STORES.SFB15_VERSES);
+      ensureVerseStore(STORES.IRVHIN_VERSES);
       ensureVerseStore(STORES.VBG_VERSES);
       ensureVerseStore(STORES.BKR_VERSES);
       ensureVerseStore(STORES.SCH1951_VERSES);

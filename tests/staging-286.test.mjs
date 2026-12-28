@@ -32,7 +32,7 @@ test('real translation switch handlers synchronously lock both selectors and res
 });
 test('existing translation registry and reading/study preservation remain in the shared switch path',()=>{
  const app=read('js/app.js');
- assert.equal(TRANSLATIONS.length,24);
+ assert.equal(TRANSLATIONS.length,28);
  assert.match(app,/await ensureTranslationImported\(t\);[\s\S]*?const position=captureReaderPosition\(\);[\s\S]*?await saveSetting\(state.db, "translation", t\);\s*state.translation = t;/);
  assert.match(app,/await openChapter\(state.book, state.chapter,false,position\);/);
  assert.match(app,/if\(selected && !state.selectedKey\)selectVerse\(selected\)/);

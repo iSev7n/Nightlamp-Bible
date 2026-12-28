@@ -1,9 +1,1 @@
-{
-  "version": "2.9.1",
-  "channel": "production",
-  "title": "Privacy policy access",
-  "publishedAt": "2026-12-23",
-  "notes": [
-    "Find the Nightlamp Bible Privacy Policy in Settings \u2192 About & Updates. The policy is also available offline after the update finishes."
-  ]
-}
+{"version":"2.9.2","channel":"production","title":"Four English voices and four Bible translations","publishedAt":"2026-12-28","notes":["Choose Michael, Heart, George or Emma under Audio & Narration. Listen to one verse or through chapter end in Bible and Salvation Scroll.","Read in Polish (UBG), Romanian (VDC), Swedish (SFB15) and Hindi (IRVHIN)."]}
