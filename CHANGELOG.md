@@ -1,3 +1,31 @@
+# 2.9.4 — Phone scrolling and guided tour colors (Production)
+
+- Removed the white scrollbar track on phones. A slim indicator appears while scrolling and fades when scrolling stops.
+- Matched the guided tour backdrop and highlight ring to the selected theme, including when replaying the tour from Settings.
+- Published the reader update for the web and Android 0.4.3. Open **Settings → About & Updates → Software updates → Check now** to check for it.
+
+# 2.9.3 — Guided tour and offline Android reader (Production)
+
+- Added a guided tour and **Settings → How to use Nightlamp**. The guide covers navigation, Bible, Salvation Scroll, Study, saving verses and taking notes.
+- Explained the two reading gestures. Double-tap a verse to highlight it. Press and hold a word for Quick Word Study.
+- Added reading history recovery and backup prompts for the move to the new Android reader.
+- Added a downloadable reader package for Android updates, with the Nightlamp water-fill animation during installation.
+
+**Android 0.4.3** ships with reader 2.9.3 and four offline English voices. The Android app also updates the bottom navigation colors when you change themes and adds text size, typeface and background opacity controls for the Verse of the Day and Discover Scripture widgets.
+
+> **Upgrading from Android 0.4.2** — Export your backup before updating. The new reader uses separate storage. [Follow the backup and restore steps](README.md#moving-from-android-042-to-043).
+
+# 2.9.2 — Natural narration and four new translations (Production)
+
+- Added four English voices for Bible and Salvation Scroll. Michael and Heart use US English. George and Emma use UK English.
+- Added playback for a single verse or the rest of a chapter. Device speech remains available.
+- Added Polish (UBG), Romanian (VDC), Swedish (SFB15) and Hindi (IRVHIN).
+- Upgraded the browser database to version 5 with four new translation stores while keeping existing reading data. See the [2.9.2 deployment notes](docs/PRODUCTION-2.9.2.md).
+
+# 2.9.1 — Privacy policy (Production)
+
+- Added the [Nightlamp privacy policy](privacy.html) and linked it from the app.
+
 # 2.9.0 — Explore the Word (Production)
 
 - Explore Scripture Geography offline with passage-linked locations, detailed terrain, biblical territories and parchment maps, and cross-references.

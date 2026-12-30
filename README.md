@@ -1,23 +1,14 @@
-## 2.7.25 — TWA widget bridge and Android companion support
-
-- Corrected the TWA postMessage handshake: the verified Android origin transfers the MessagePort in the initial window message; the nonce-bearing hello is received on that port.
-- Kept strict page-origin, native-origin, MessagePort, protocol-version, and nonce validation.
-- Synchronized displayed, update-check, service-worker, and release versions at 2.7.25.
-- Added Android Bible Journey widget support using the existing validated snapshot fields.
-
-## 2.7.24 — Android widget bridge diagnostics
-
-Improves TWA handshake diagnostics, accepts the transferred MessagePort without assuming a particular `MessageEvent.source` value, and reports native snapshot validation failures. No accounts, network relay, or changes to reading data storage. Requires Android 0.3.1 for the matching diagnostic bridge.
-
 ![Nightlamp Bible](assets/banner.png)
 
-# Nightlamp Bible
+# Nightlamp Bible 2.9.4
 
 Read a chapter, take in one verse at a time, or follow a guided plan. Nightlamp remembers your place and keeps your notes on your device. Once the app finishes its first download, you can keep reading offline. No account required.
 
-**Current production release: 2.9.3 (Guided tour and offline Android reader).** [Release and upgrade guide](docs/PRODUCTION-2.9.3.md).
+**[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/)** · [Getting started](#getting-started) · [Release notes](CHANGELOG.md) · [Privacy policy](https://isev7n.github.io/Nightlamp-Bible/privacy.html)
 
-**[Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/)** · [Install or run locally](#getting-started) · [Release notes](CHANGELOG.md)
+**New in 2.9.4** — On phones, a slim scroll indicator appears while you move through a page and fades when you stop. The guided tour now matches your theme, including when you replay it from Settings.
+
+> **Moving from Android 0.4.2 to 0.4.3?** [Save your reading progress before updating](#moving-from-android-042-to-043). Android 0.4.3 includes reader 2.9.3 and can download reader 2.9.4 from within Nightlamp.
 
 ## Where would you like to start?
 
@@ -27,6 +18,18 @@ Read a chapter, take in one verse at a time, or follow a guided plan. Nightlamp 
 | Study a passage | Open **Bible** and select a verse. Mark a phrase, write a note, listen to the passage or explore **Study**. |
 | Spend a minute with a single verse | Open **Scroll**. Choose a book, revisit saved verses or swipe through Scripture in order. |
 | Follow a daily reading | Open **Plans → Discover**. Try *Finding Peace*, a seven-day plan with readings, reflection and prayer. |
+
+### Highlight a verse or study a word
+
+Double-tap a verse to highlight it. Press and hold a word to open **Quick Word Study**. Visit **Study** for more resources, or open **Settings → How to use Nightlamp** to replay the guided tour.
+
+### Listen to Scripture
+
+1. Select an English translation and open **Settings → Audio & Narration**.
+2. Under **Read aloud with**, choose **Michael** or **Heart** for a US voice, or **George** or **Emma** for a UK voice.
+3. Open **Bible** or **Salvation Scroll** and tap the speaker on a verse. Turn on **Read to the end of the chapter** to continue from that verse. Start at verse 1 to hear the entire chapter.
+
+Android 0.4.3 includes all four voices for offline playback. In a browser, the first use of natural narration downloads about 117 MB. Speech is generated on your device. Other languages use the voices available on your device.
 
 ## Inside Nightlamp
 
@@ -75,7 +78,20 @@ These earlier screens show Home, the Verse of the Day, Scroll and Journey. Some 
 
 [Open Nightlamp Bible](https://isev7n.github.io/Nightlamp-Bible/) while connected and let the first download finish. To keep it on your device, choose **Install app** in a supported browser or **Share → Add to Home Screen** in Safari on iPhone or iPad.
 
-**Keep a backup.** Nightlamp saves your reading history and study data in this browser on this device. Before clearing site data or switching devices, go to **Settings → Your Data → Export backup** and keep the downloaded JSON file. Restoring a backup replaces your Journey progress.
+### Update the reader
+
+Open **Settings → About & Updates → Software updates**. Tap **Check now**, then **Install now** if an update is available. Let the installation finish. Reopen Nightlamp and look for **2.9.4** under the app name on Home. Google Play handles updates to the Android app itself.
+
+### Moving from Android 0.4.2 to 0.4.3
+
+Android 0.4.3 stores its reading data separately from your browser. The two copies do not sync automatically.
+
+1. Before updating, open **Settings → Your Data → Backup & Restore → Export backup** in the reader that shows your progress. Save the JSON file somewhere you can find it, such as Downloads.
+2. Update Nightlamp Bible through Google Play. When the new reader asks for your backup, select the file you saved.
+3. Review the counts before confirming. **Restoring replaces reading progress in the destination reader.** If you have already started reading there, export a separate backup first.
+4. Check your streak, notes and highlights. Keep the backup until you have confirmed everything transferred.
+
+Already updated without a backup? Open **Backup & Restore** and follow the option to access the previous reader. Use the same browser and profile you used before. If your progress appears, export it there and restore that file in the new reader. Avoid clearing browser storage while recovering your data.
 
 <details>
 <summary><strong>Run locally, update or contribute</strong></summary>
@@ -88,15 +104,19 @@ python -m http.server 8000 --bind 127.0.0.1
 
 On Windows, you can use `py` in place of `python`. Open [http://127.0.0.1:8000](http://127.0.0.1:8000). No build step is required. Local and hosted copies have separate browser storage.
 
-For updates, open **Settings → About & Updates**. If an update stalls, export a backup, close other Nightlamp windows and open `update.html` on the same site. Keep your site data intact.
+If a browser update stalls, export a backup, close other Nightlamp windows and open `update.html` on the same site. Keep your site data intact.
 
 Nightlamp uses HTML, CSS, JavaScript modules, IndexedDB and a service worker. Run the tests with `node --test tests/*.mjs` on a recent Node.js release. Contributions are welcome. For plan edits, see the [Plan Creator guide](tools/PLAN-CREATOR.md) and [devotional editorial notes](tools/DEVOTIONAL-EDITORIAL.md).
 
 </details>
 
+### Publishing reader updates
+
+The browser uses a service worker. Android 0.4.3 checks [reader-ui.json](reader-ui.json) and downloads the matching `reader-ui.zip`. For reader changes, align the production versions, run `python tools/package-reader.py` and publish both files together. Changes to native code, bundled data or voice models require a new Android build. See the [Android migration and deployment guide](docs/PRODUCTION-2.9.3.md).
+
 ## Credits and licensing
 
-Nightlamp’s code uses the [MIT License](LICENSE). Bible translations and third-party study materials have separate terms. Check redistribution permissions before publishing a copy. See the [original-language credits](data/original/ATTRIBUTION.txt), [study resource credits](data/study/ATTRIBUTION.txt) and [Tyndale licenses](THIRD-PARTY-TYNDALE-LICENSES.txt).
+Nightlamp’s code uses the [MIT License](LICENSE). Bible translations and third-party study materials have separate terms. Check redistribution permissions before publishing a copy. See the [original-language credits](data/original/ATTRIBUTION.txt), [study resource credits](data/study/ATTRIBUTION.txt), [Tyndale licenses](THIRD-PARTY-TYNDALE-LICENSES.txt) and [narration notices](narration/NOTICE.txt).
 
 > “Your word is a lamp for my feet, a light on my path.” — Psalm 119:105, NIV
 
