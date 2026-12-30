@@ -1,0 +1,57 @@
+name: Scripture accuracy report
+description: Flag missing, repeated, misplaced or incorrect text in a particular edition.
+title: '[Scripture] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: input
+  id: edition
+  attributes:
+    label: Translation and edition
+    description: Use the abbreviation shown in Nightlamp, such as KJV or UBG.
+  validations:
+    required: true
+- type: input
+  id: reference
+  attributes:
+    label: Book, chapter and verse
+    description: For example, Psalm 23:1.
+  validations:
+    required: true
+- type: dropdown
+  id: location
+  attributes:
+    label: Where did you notice it?
+    options:
+    - Bible
+    - Salvation Scroll
+    - Study
+    - Reading plan
+    - Widget
+    - Other
+  validations:
+    required: true
+- type: textarea
+  id: difference
+  attributes:
+    label: What looks different?
+    description: Describe the discrepancy briefly. A short phrase is enough.
+  validations:
+    required: true
+- type: input
+  id: source
+  attributes:
+    label: Comparison source
+    description: If possible, link to the same edition or identify the printed edition.
+  validations:
+    required: false
+- type: input
+  id: version
+  attributes:
+    label: Device and versions
+    description: If known, include the device model, browser or Android version, reader version shown on Home and Android
+      app version. Leave out serial numbers.
+  validations:
+    required: false

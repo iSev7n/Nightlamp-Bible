@@ -1,0 +1,21 @@
+name: Questions and suggestions
+description: Ask for public help or share a general suggestion.
+title: '[Feedback] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: textarea
+  id: message
+  attributes:
+    label: What would you like to ask or suggest?
+    description: For private help, ask only how to contact the maintainer.
+  validations:
+    required: true
+- type: input
+  id: screen
+  attributes:
+    label: Which part of Nightlamp does this relate to?
+  validations:
+    required: false

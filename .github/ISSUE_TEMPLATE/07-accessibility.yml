@@ -1,0 +1,43 @@
+name: Accessibility feedback
+description: Tell us about a barrier to reading, navigating or using Nightlamp.
+title: '[Accessibility] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: textarea
+  id: task
+  attributes:
+    label: What were you trying to do?
+    description: Tell us which screen or control you were using.
+  validations:
+    required: true
+- type: textarea
+  id: barrier
+  attributes:
+    label: What made it difficult?
+    description: Describe the barrier. No medical details are needed.
+  validations:
+    required: true
+- type: textarea
+  id: help
+  attributes:
+    label: What would make it easier?
+  validations:
+    required: false
+- type: input
+  id: tools
+  attributes:
+    label: Settings or assistive tools
+    description: Optional examples include text size, zoom, keyboard navigation or TalkBack.
+  validations:
+    required: false
+- type: input
+  id: version
+  attributes:
+    label: Device and versions
+    description: If known, include the device model, browser or Android version, reader version shown on Home and Android
+      app version. Leave out serial numbers.
+  validations:
+    required: false

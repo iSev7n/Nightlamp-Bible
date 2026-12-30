@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a new capability or a change to an existing feature.
+title: '[Feature] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: textarea
+  id: need
+  attributes:
+    label: What are you trying to do?
+    description: Describe a specific reading or study task.
+  validations:
+    required: true
+- type: textarea
+  id: idea
+  attributes:
+    label: How would the feature work?
+    description: Describe what you would like to see or tap.
+  validations:
+    required: true
+- type: textarea
+  id: alternative
+  attributes:
+    label: What do you do today?
+    description: Mention any workaround you have tried.
+  validations:
+    required: false

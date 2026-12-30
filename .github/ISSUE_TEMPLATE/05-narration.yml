@@ -1,0 +1,70 @@
+name: Audio and narration
+description: Report slow preparation, pronunciation, silence or gaps between verses.
+title: '[Audio] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: dropdown
+  id: platform
+  attributes:
+    label: Where did this happen?
+    options:
+    - Android app
+    - Phone or tablet browser
+    - Installed web app
+    - Desktop browser
+    - Other or unsure
+  validations:
+    required: true
+- type: dropdown
+  id: voice
+  attributes:
+    label: Which voice did you choose?
+    options:
+    - Michael (US)
+    - Heart (US)
+    - George (UK)
+    - Emma (UK)
+    - Device voice
+    - Other or unsure
+  validations:
+    required: true
+- type: input
+  id: passage
+  attributes:
+    label: Translation and passage
+    description: For example, KJV Psalm 23 or a voice preview.
+  validations:
+    required: false
+- type: textarea
+  id: steps
+  attributes:
+    label: What did you do?
+    description: Start with the screen you opened and list what you tapped or clicked.
+  validations:
+    required: true
+- type: textarea
+  id: results
+  attributes:
+    label: What did you expect, and what happened instead?
+    description: Include the exact error text if it is safe to share.
+  validations:
+    required: true
+- type: input
+  id: timing
+  attributes:
+    label: Playback details
+    description: If shown, include the engine label and preparation time. Mention first or repeat playback and whether you
+      were offline.
+  validations:
+    required: false
+- type: input
+  id: version
+  attributes:
+    label: Device and versions
+    description: If known, include the device model, browser or Android version, reader version shown on Home and Android
+      app version. Leave out serial numbers.
+  validations:
+    required: false

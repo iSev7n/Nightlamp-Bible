@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+- name: Nightlamp help and recovery
+  url: https://github.com/iSev7n/Nightlamp-Bible/blob/main/SUPPORT.md
+  about: Find instructions for updates, narration and restoring progress.
+- name: Private security reporting
+  url: https://github.com/iSev7n/Nightlamp-Bible/security/policy
+  about: Read how to report security concerns privately.

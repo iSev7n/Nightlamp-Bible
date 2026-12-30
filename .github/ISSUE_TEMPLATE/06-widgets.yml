@@ -1,0 +1,55 @@
+name: Android widget issue
+description: Report cut-off text, stale verses, resizing or widget appearance problems.
+title: '[Widget] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: dropdown
+  id: widget
+  attributes:
+    label: Which widget?
+    options:
+    - Verse of the Day
+    - Discover Scripture
+    - Bible Journey
+    - Other or unsure
+  validations:
+    required: true
+- type: textarea
+  id: results
+  attributes:
+    label: What did you expect, and what happened instead?
+    description: Include the exact error text if it is safe to share.
+  validations:
+    required: true
+- type: input
+  id: size
+  attributes:
+    label: Widget size and appearance
+    description: If known, include the grid size, font size, typeface and opacity.
+  validations:
+    required: false
+- type: input
+  id: launcher
+  attributes:
+    label: Home screen app
+    description: For example, Samsung One UI Home or Pixel Launcher.
+  validations:
+    required: false
+- type: input
+  id: passage
+  attributes:
+    label: Verse reference and translation
+    description: Helpful for text that does not fit.
+  validations:
+    required: false
+- type: input
+  id: version
+  attributes:
+    label: Device and versions
+    description: If known, include the device model, browser or Android version, reader version shown on Home and Android
+      app version. Leave out serial numbers.
+  validations:
+    required: false

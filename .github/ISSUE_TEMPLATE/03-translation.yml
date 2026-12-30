@@ -1,0 +1,41 @@
+name: Bible translation request
+description: Request another language or a specific Bible edition.
+title: '[Translation] '
+body:
+- type: markdown
+  attributes:
+    value: This report is **public**. Omit personal details, private notes, backups and identifying screenshots. For a security
+      concern, use the [security policy](https://github.com/iSev7n/Nightlamp-Bible/security/policy).
+- type: input
+  id: language
+  attributes:
+    label: Language
+    description: Include the regional variant if relevant.
+  validations:
+    required: true
+- type: input
+  id: translation
+  attributes:
+    label: Translation name and edition
+    description: Include the abbreviation or publication year if known.
+  validations:
+    required: true
+- type: input
+  id: publisher
+  attributes:
+    label: Publisher or rights holder
+  validations:
+    required: false
+- type: input
+  id: source
+  attributes:
+    label: Publisher or permissions link
+    description: A public source helps us check offline distribution rights. Please do not upload a Bible file.
+  validations:
+    required: false
+- type: textarea
+  id: context
+  attributes:
+    label: How would this edition help?
+  validations:
+    required: false
